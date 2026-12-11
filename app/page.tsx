@@ -1,37 +1,48 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { readFile } from 'fs/promises';
+import { join } from 'path';
 import GuidedPathCTA from '@/components/ui/GuidedPathCTA';
-import AppGlyph from '@/components/ui/AppGlyph';
-import PageHeader from '@/components/ui/PageHeader';
 import Footer from '@/components/ui/Footer';
 import HomepageLearningPlans from '@/components/HomepageLearningPlans';
 import HomepageProgressOverview from '@/components/HomepageProgressOverview';
 import RecentIncompleteLessons from '@/components/RecentIncompleteLessons';
 import LearningStreak from '@/components/LearningStreak';
+import { DemoCta, DemoHero, DemoProof, DemoTour } from '@/components/demo/DemoSections';
+import { CONTENT_REGISTRY } from '@/lib/content-registry';
+import { DEMO_VIDEO, demoVideoJsonLd } from '@/lib/demo-video';
+import { JOURNEY_DAYS } from '@/lib/learning-journey';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/' },
 };
 
-export default function HomePage() {
+async function quizCounts() {
+  const bank = JSON.parse(await readFile(join(process.cwd(), 'lib', 'quiz-bank', 'all-quizzes.json'), 'utf8')) as Record<string, { questions: unknown[] }>;
+  const quizzes = Object.values(bank);
+  return { quizzes: quizzes.length, questions: quizzes.reduce((n, quiz) => n + quiz.questions.length, 0) };
+}
+
+export default async function HomePage() {
+  const { quizzes, questions } = await quizCounts();
+  const videoJsonLd = demoVideoJsonLd();
   return (
     <main>
-      <section className="relative overflow-hidden rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-6 md:px-10 py-4 mt-8 shadow-card">
-        <div className="relative z-10 flex items-start gap-4 md:gap-5">
-          <div className="shrink-0">
-            <div className="h-16 w-16 md:h-16 md:w-16 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/70 dark:bg-neutral-900/70 shadow grid place-items-center">
-              <AppGlyph className="w-9 h-9 md:w-10 md:h-10" />
-            </div>
-          </div>
-          <div className="flex-1">
-            <h1 className="text-4xl md:text-5xl font-semibold tracking-tight">A little practice. A better engineer.</h1>
-            <p className="text-neutral-600 dark:text-neutral-300 mt-2 max-w-2xl">Build a daily habit with bite-sized system design lessons and hands-on coding. Learn a concept, put it into practice, and take the next step.</p>
-            <Link href="/learn" className="mt-5 inline-flex items-center gap-2 rounded-xl border-b-4 border-emerald-800 bg-emerald-600 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-700">Start your daily learning path <span aria-hidden="true">→</span></Link>
-          </div>
-        </div>
-        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-gradient-to-tr from-indigo-400/30 to-violet-400/30 blur-3xl" />
-        <div className="pointer-events-none absolute -left-24 -bottom-24 h-72 w-72 rounded-full bg-gradient-to-tr from-emerald-400/20 to-teal-400/20 blur-3xl" />
-      </section>
+      {videoJsonLd && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(videoJsonLd).replace(/</g, '\\u003c') }} />
+      )}
+      <DemoHero />
+      {/* The narrated tour appears once the film is public on YouTube (set DEMO_VIDEO.youtubeId). */}
+      {DEMO_VIDEO.youtubeId && <DemoTour />}
+      <DemoProof
+        facts={[
+          { value: JOURNEY_DAYS.length, label: 'study days in the guided path', href: '/learn' },
+          { value: quizzes, label: 'knowledge quizzes', href: '/quiz' },
+          { value: questions, label: 'quiz questions', href: '/quiz' },
+          { value: CONTENT_REGISTRY.filter((item) => item.section === 'tools').length, label: 'interactive tools', href: '/tools' },
+        ]}
+      />
+      <DemoCta />
 
       <section className="mt-8 grid gap-5 lg:grid-cols-4">
         {/* Continue Learning - Now takes 2/4 width on large screens */}
