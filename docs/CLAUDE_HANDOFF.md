@@ -2,6 +2,39 @@
 
 Prepared September 3, 2026, after the production release, and updated the same day after the journey-continuation work described below. Read this as a continuation of the existing product, not a request to scaffold a replacement.
 
+## December 2026 status (read this first)
+
+The September sections below are a historical record. This section is the current state.
+
+**Released on `main` since September 6** (each pushed `main` deployed automatically through Vercel):
+
+| Date | Commit | Change |
+| --- | --- | --- |
+| Sep 22 | `7c1e562` | A microphone in each feedback text box |
+| Oct 7 | `d032ee3` | Lesson cards no longer split at decimals, glue callout headings, or end on placeholder takeaways (regenerated revisions for 89 lessons) |
+| Oct 26 | `7ca03e3` | Canonical `www` host (`SITE_URL`), a self canonical on every public page, redirects for crawled 404s |
+| Nov 1 | `1753073`, `c29b7c7` | Internal 404s fixed, real 404 for unknown slugs, unique hub and lesson-pair titles (optional `seo.title`) |
+| Nov 1 | `954730a` | Next.js 15.5.28 security upgrade |
+| Nov 8 | `1e80775` | Crawlers may load `/api/content` and `/api/quiz-bank` (served with `X-Robots-Tag: noindex`); prerequisites and related lessons rendered on the server |
+| Nov 8 | `f05f922` | The reporter's email address stays out of the public GitHub feedback issue |
+| Nov 10 | `09d6bfd`, `c4061d4` | Outgoing mail locked to the maintainer; feedback uploads readable only by the maintainer through `/admin/feedback/file` |
+| Nov 10 | `7014ee3` | Human Quest family design ("The Path"), with day and night themes |
+| Dec 11 | `bc0765d` | Home page opens with a looping product demo; the narrated tour stays hidden until `DEMO_VIDEO.youtubeId` and `uploadDate` are set in `lib/demo-video.ts` |
+| Dec 20 | this update | Dependency refresh (Next.js 15.5.31, postcss, sharp 0.35, vitest), an operator-view recovery paragraph in the agentic-systems lesson (issue #16), and these docs |
+
+**Gates on the December 20 update:** 395 unit tests passed (6 Firebase emulator tests skipped), typecheck, lint, content validation (273 sessions, 326 days), the authored-practice contract (202 packs, 2,883 variants), the secret scan, and the production build.
+
+**Remaining work, in priority order:**
+
+1. **Publish the narrated demo film on YouTube** (owner action), then set `youtubeId` and `uploadDate` in `lib/demo-video.ts` to show the tour and emit the VideoObject data.
+2. **Physical-device and accessibility checks:** iOS and Android installation, safe areas, virtual keyboards, the code editor on a phone, screen readers, reduced motion.
+3. **Live signed-in two-device sync:** offline edits, reconnect, interrupted sessions, and account switching.
+4. **Calibrate with learner evidence:** placement difficulty, retention, transfer, and finer skill mapping. Coverage work is finished; do not add lessons to raise counts.
+5. **Stronger coding assessment:** multi-file tasks, possibly Python, and authoritative grading before any rankings or trusted rewards.
+6. **Later:** weekly goals, opt-in reminders, offline content packs, translations, contributor review tools.
+
+Owner workspace rules (from the maintainer's own machine) take precedence over the September notes below wherever they differ, including how to branch and where the local checkout lives.
+
 ## Mission and user expectations
 
 The user wants a substantial Duolingo-style learning experience for system design, coding, GenAI, and ML: excellent UX, meaningful practice, progression, retention, and projects. They repeatedly rejected a dashboard that merely listed content and asked for actual walkthroughs and testing. A working implementation is now deployed, but passing its tests does not establish Duolingo-level product quality or educational effectiveness. Continue the remaining work instead of telling the user the entire long-term vision is already finished.

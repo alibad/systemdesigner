@@ -2,7 +2,7 @@
 
 SystemDesigner is becoming a substantial learning platform for engineering: connected courses, daily practice, immediate feedback, and progression toward building complete systems. The goal is a Duolingo-style learning habit across a large curriculum.
 
-Last reviewed: September 4, 2026. These are priorities, not promised release dates. Every implemented milestone below, including the 130-day guided journey and hand-authored practice for all 202 lessons, is deployed to SystemDesigner.net (release `ab6e33a1`, running Next.js 15); live guest checks passed. The remaining product and validation work is described below.
+Last reviewed: December 20, 2026. These are priorities, not promised release dates. Every implemented milestone below is deployed to SystemDesigner.net, including the 326-day guided journey, hand-authored practice for all 202 lessons, and the October to December site work. The remaining product and validation work is described below.
 
 ## Implemented: four connected courses
 
@@ -115,6 +115,15 @@ The coding course used to stop where system design did, so 187 days of the journ
 They close the journey as its fifteenth part, so every existing study day keeps its number and any saved journey task keeps its key. Each exercise ships with a reference solution that the test suite runs against every fixture.
 
 A ninth exercise goes further. The runner used to call one function per exercise, which limits a task to a single pure computation. It now also drives an ordered sequence of calls across several functions the learner writes, rebuilding them for each test so state cannot leak between cases. The closing capstone uses it: an inference gateway where admission reserves a slot against a tenant budget and a capacity limit, completion gives the slot back, and a report has to agree with everything that happened.
+
+## Implemented: a findable, safer site with a new look (October to December 2026)
+
+- **Search.** Every public page now has its own canonical URL on the `www` host, section hubs and lesson pairs have distinct titles, internal 404s are gone, unknown paths return a real 404, and crawlers can load the code examples, quizzes, and lab data a lesson needs. Lessons now link to their prerequisites and related lessons in the server-rendered page.
+- **Lesson cards.** Learning-path cards no longer split sentences at decimals or dotted names, glue callout headings to their text, or end on placeholder takeaways.
+- **Feedback and privacy.** Each feedback text box has its own microphone. Because the repository is public, a reporter's email address stays in the private admin record rather than the GitHub issue, uploaded files are readable only by the maintainer, and only the maintainer can trigger outgoing mail.
+- **Design.** The site uses the Human Quest family design ("The Path"): Fraunces headings, the shared top bar and footer, and a day and night toggle that every public page follows.
+- **Home page.** The home page opens with a silent loop of real product footage, live counts taken from the site's own content, and a call to action. A narrated tour with chapters is ready and will appear once the film is published on YouTube.
+- **Upkeep.** Next.js stays on the latest patched 15.5 release, and the build, test, and image tooling is current.
 
 ## Next: validate learning outcomes and the experience on real devices
 

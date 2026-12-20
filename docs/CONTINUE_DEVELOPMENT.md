@@ -1,6 +1,8 @@
 # Continue development on another machine
 
-Last updated: September 3, 2026.
+Last updated: December 20, 2026.
+
+> **December 2026 note.** Sections below were written in September and their release IDs are historical. Production now runs `main` through the Vercel Git integration; check `git log origin/main` for the current release. Work from October to December (SEO and canonical fixes, lesson-card generation fixes, private feedback uploads, the Human Quest "The Path" design, the homepage demo) is summarized in `ROADMAP.md` and at the top of `CLAUDE_HANDOFF.md`. Course counts are now 4 courses, 46 units, 273 sessions, and 34 coding exercises; the tables below that say 6 coding units and 25 sessions are out of date.
 
 For the next Claude session, start with [`CLAUDE_HANDOFF.md`](CLAUDE_HANDOFF.md). The verified production release is `ab6e33a11b28c102b9e62a36eb428bc0c4c187f6`, deployed to `https://www.systemdesigner.net/learn` as Vercel deployment `dpl_C846vdccvefBjTG7AFnc7gbR2H4q` on September 6, 2026. It runs Next.js 15; `27839376` and `7324696c` earlier the same day added the GenAI and ML coding exercises and the multi-step runner. Live guest checks passed for the content API on newly authored GenAI and ML packs, the retired generated-practice path, and the second-month journey chapter through the live UI. Physical-device and live signed-in two-device checks remain outstanding.
 
