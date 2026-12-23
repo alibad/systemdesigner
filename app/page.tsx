@@ -10,6 +10,7 @@ import RecentIncompleteLessons from '@/components/RecentIncompleteLessons';
 import LearningStreak from '@/components/LearningStreak';
 import { DemoCta, DemoHero, DemoProof, DemoTour } from '@/components/demo/DemoSections';
 import { CONTENT_REGISTRY } from '@/lib/content-registry';
+import CoreLessons from '@/components/CoreLessons';
 import { DEMO_VIDEO, demoVideoJsonLd } from '@/lib/demo-video';
 import { JOURNEY_DAYS } from '@/lib/learning-journey';
 
@@ -140,6 +141,8 @@ export default async function HomePage() {
           </Link>
         </div>
       </section>
+
+      <CoreLessons />
 
       {/* Progress Overview */}
       <HomepageProgressOverview />

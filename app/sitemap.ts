@@ -1,5 +1,7 @@
 import { MetadataRoute } from 'next'
 import { CONTENT_REGISTRY, type ContentNode } from '@/lib/content-registry'
+import { LESSON_TEMPLATE_UPDATED } from '@/lib/content-seo'
+import { INTERVIEW_PROMPTS } from '@/lib/interview-sessions'
 import { SITE_URL } from '@/lib/site-config'
 
 type Hub = { path: string; section?: ContentNode['section']; priority: number; changeFrequency: 'weekly' | 'monthly' }
@@ -18,10 +20,27 @@ const HUBS: Hub[] = [
   { path: '/tools', section: 'tools', priority: 0.7, changeFrequency: 'monthly' },
 ]
 
+// Pages outside the content registry. They have no tracked edit date, so they send no <lastmod>
+// rather than a guessed one.
+const STANDALONE_PATHS = [
+  '/learn',
+  '/quiz',
+  '/gym',
+  ...INTERVIEW_PROMPTS.map(prompt => `/gym/${encodeURIComponent(prompt.id)}`),
+  '/patterns',
+  '/workshop',
+  '/workshop/system-design',
+  '/workshop/architecture-decisions',
+  '/roadmap',
+]
+
+const lessonUpdated = (node: ContentNode) =>
+  node.seo.lastModified > LESSON_TEMPLATE_UPDATED ? node.seo.lastModified : LESSON_TEMPLATE_UPDATED
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const active = CONTENT_REGISTRY.filter(content => content.status === 'active')
   const newest = (nodes: ContentNode[]) =>
-    new Date(Math.max(...nodes.map(node => node.seo.lastModified.getTime())))
+    new Date(Math.max(...nodes.map(node => lessonUpdated(node).getTime())))
 
   const hubPages: MetadataRoute.Sitemap = HUBS.map(hub => ({
     url: `${SITE_URL}${hub.path}`,
@@ -32,10 +51,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const contentPages: MetadataRoute.Sitemap = active.map(content => ({
     url: `${SITE_URL}${content.path}`,
-    lastModified: content.seo.lastModified,
+    lastModified: lessonUpdated(content),
     changeFrequency: content.seo.changeFreq,
     priority: content.seo.priority,
   }))
 
-  return [...hubPages, ...contentPages]
+  const standalonePages: MetadataRoute.Sitemap = STANDALONE_PATHS.map(path => ({
+    url: `${SITE_URL}${path}`,
+  }))
+
+  return [...hubPages, ...standalonePages, ...contentPages]
 }

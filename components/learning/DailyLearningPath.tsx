@@ -66,6 +66,11 @@ import {
   type JourneyDay,
 } from "@/lib/learning-journey";
 import { adaptiveReviewQueue } from "@/lib/learning-evidence";
+import { trackEvent } from "@/lib/firebase";
+import {
+  sessionCompletedEvent,
+  sessionStartedEvent,
+} from "@/lib/learning-analytics";
 
 const courseIcons = {
   design: Layers3,
@@ -116,6 +121,7 @@ export default function DailyLearningPath() {
   const totalCompleted = Object.keys(progress.completed).length;
   const Icon = courseIcons[course.id];
   const visibleUnit = expanded || currentUnit.id;
+  const sessionStartedAt = useRef(0);
   const previousOwner = useRef(owner);
   useEffect(() => {
     const prior = previousOwner.current;
@@ -157,6 +163,15 @@ export default function DailyLearningPath() {
     setSessionDay(day);
     setSession(step);
     setSessionOwner(owner);
+    sessionStartedAt.current = Date.now();
+    const started = sessionStartedEvent({
+      step,
+      courseId: target.id,
+      review: Boolean(progress.completed[step.id]),
+      studyDay: day?.number,
+      resumed: Boolean(learning.data.sessions[step.id]?.value),
+    });
+    void trackEvent(started.name, started.params);
   }
 
   return (
@@ -810,6 +825,14 @@ export default function DailyLearningPath() {
           onClose={() => setSession(null)}
           onEvidence={learning.recordAttempt}
           onComplete={() => {
+            const finished = sessionCompletedEvent({
+              step: session,
+              courseId: course.id,
+              review: Boolean(progress.completed[session.id]),
+              studyDay: sessionDay?.number,
+              seconds: (Date.now() - sessionStartedAt.current) / 1000,
+            });
+            void trackEvent(finished.name, finished.params);
             update((value) => completePathStep(value, session.id));
             if (sessionDay)
               learning.finishJourneyTask(sessionDay.id, session.id);

@@ -20,7 +20,16 @@ The September sections below are a historical record. This section is the curren
 | Nov 10 | `09d6bfd`, `c4061d4` | Outgoing mail locked to the maintainer; feedback uploads readable only by the maintainer through `/admin/feedback/file` |
 | Nov 10 | `7014ee3` | Human Quest family design ("The Path"), with day and night themes |
 | Dec 11 | `bc0765d` | Home page opens with a looping product demo; the narrated tour stays hidden until `DEMO_VIDEO.youtubeId` and `uploadDate` are set in `lib/demo-video.ts` |
-| Dec 20 | this update | Dependency refresh (Next.js 15.5.31, postcss, sharp 0.35, vitest), an operator-view recovery paragraph in the agentic-systems lesson (issue #16), and these docs |
+| Dec 20 | `3c66bf8` | Dependency refresh (Next.js 15.5.31, postcss, sharp 0.35, vitest), an operator-view recovery paragraph in the agentic-systems lesson (issue #16), and these docs |
+| Dec 23 | this update | Crawl budget and the guided path's analytics (details below) |
+
+**Crawl changes (Dec 23).** Most unindexed lessons were last crawled before the October 26 and November 8 SEO fixes, or never crawled. Three causes were in our control: Next.js link prefetches (`?_rsc=`) took most of Google's requests, so `robots.txt` now disallows them; the sitemap dated lessons before those fixes, so it now uses the later of the lesson's own date and `LESSON_TEMPLATE_UPDATED` in `lib/content-seo.ts`; and the home page and `/learn` linked to almost no lessons, so both now do (`CoreLessons`, `CourseLessonIndex`). The sitemap also lists `/learn`, `/quiz`, `/gym` and the other standalone pages. Indexing remains Google's decision: compare the Page indexing and Crawl stats reports a few weeks after release.
+
+**Guided path analytics.** `/learn` sends `path_session_started` and `path_session_completed` (`lib/learning-analytics.ts`), named apart from the library's `lesson_started` and `lesson_completed`. To break them down by `course`, `attempt`, `source` or `study_day` in Google Analytics, register those parameters as custom dimensions.
+
+**Known stale check:** `pnpm qa:learning-continuity` stops at its "matching" step because no catalog session fits its lookup. It is the script, not the product.
+
+**Gates on the December 23 update:** 401 unit tests passed (6 Firebase emulator tests skipped), typecheck, lint, content validation, the secret scan, the production build, `qa:learning-path` and `qa:first-month`.
 
 **Gates on the December 20 update:** 395 unit tests passed (6 Firebase emulator tests skipped), typecheck, lint, content validation (273 sessions, 326 days), the authored-practice contract (202 packs, 2,883 variants), the secret scan, and the production build.
 

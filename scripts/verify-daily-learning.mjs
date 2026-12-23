@@ -234,7 +234,7 @@ try {
   await page.screenshot({ path: `${output}/mobile-quiz.png`, fullPage: false });
   await page.keyboard.press('Escape'); await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.goto(`${baseUrl}/roadmap`); await expect(page.getByRole('heading', { level: 1 })).toHaveText('Product roadmap');
-  await page.goto(baseUrl); await expect(page.getByRole('link', { name: 'Start your daily learning path' })).toBeVisible();
+  await page.goto(baseUrl); await expect(page.getByRole('link', { name: 'Start your daily learning path' }).first()).toBeVisible();
   const blocked = await context.newPage();
   await blocked.addInitScript(key => {
     localStorage.removeItem(key); const write = Storage.prototype.setItem;

@@ -9,6 +9,13 @@ const SHARE_IMAGE = { url: '/icons/icon-512x512.png', width: 512, height: 512, a
 
 const GENERATED_RELATED = (relatedContent as { entries: Record<string, string[]> }).entries;
 
+// The day every lesson page last changed outside its own content folder: prerequisites, related
+// lessons, breadcrumbs and structured data became part of the served page (1e80775). Google counts
+// changed links and structured data as a significant update, so an older lesson date would tell it
+// that nothing has changed since its previous crawl. Move this only for a change of that size to
+// every lesson page, never for a routine deploy.
+export const LESSON_TEMPLATE_UPDATED = new Date('2026-11-08T00:00:00.000Z');
+
 /** "45 min" -> "PT45M", the ISO 8601 duration schema.org expects for timeRequired. */
 export function toIsoDuration(duration: string): string | undefined {
   const minutes = Number(duration.match(/(\d+)\s*min/i)?.[1] ?? 0) + Number(duration.match(/(\d+)\s*h/i)?.[1] ?? 0) * 60;
