@@ -16,6 +16,7 @@ import Script from 'next/script';
 import { cookies } from 'next/headers';
 import Analytics from '@/components/Analytics';
 import ConditionalLayout from '@/components/ConditionalLayout';
+import { LiveTour } from '@/components/admin/live-tour';
 import { SITE_URL } from '@/lib/site-config';
 
 export const metadata: Metadata = {
@@ -153,6 +154,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <ConditionalLayout>
           {children}
         </ConditionalLayout>
+        <LiveTour />
         </ToastProvider>
         </WhiteboardProvider>
         </LearningPlanProvider>
