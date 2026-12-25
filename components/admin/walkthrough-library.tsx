@@ -20,7 +20,7 @@ const LANGS: { value: Lang; label: string }[] = [
   { value: 'ar', label: 'العربية' },
 ];
 
-const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500';
+export const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500';
 
 const clock = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
@@ -157,7 +157,7 @@ export function WalkthroughLibrary({ getToken }: { getToken: () => Promise<strin
   );
 }
 
-function Message({ tone = 'info', children }: { tone?: 'info' | 'error'; children: ReactNode }) {
+export function Message({ tone = 'info', children }: { tone?: 'info' | 'error'; children: ReactNode }) {
   return (
     <p
       role={tone === 'error' ? 'alert' : 'status'}
@@ -169,7 +169,7 @@ function Message({ tone = 'info', children }: { tone?: 'info' | 'error'; childre
 }
 
 /** A short, fixed choice. Every option stays visible, so there is no menu to open. */
-function Choice<T extends string>({
+export function Choice<T extends string>({
   label,
   value,
   options,
