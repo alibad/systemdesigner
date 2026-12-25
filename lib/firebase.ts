@@ -1,7 +1,7 @@
 import { recordFeature } from './usage/client';
 import { initializeApp } from 'firebase/app';
 import { getAuth, signInWithPopup, GoogleAuthProvider, User, setPersistence, browserLocalPersistence, linkWithCredential, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, updateProfile } from 'firebase/auth';
-import { getFirestore, initializeFirestore, collection, doc, addDoc, getDocs, getDoc, updateDoc, deleteDoc, query, where, orderBy, limit, Timestamp, setDoc, increment } from 'firebase/firestore';
+import { getFirestore, initializeFirestore, collection, doc, addDoc, getDocs, getDoc, updateDoc, deleteDoc, query, where, orderBy, startAfter as startAfterValue, limit, Timestamp, setDoc, increment } from 'firebase/firestore';
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { getAnalytics, logEvent, isSupported } from 'firebase/analytics';
 import { isEmailAdmin } from './admin-security';
@@ -1303,7 +1303,7 @@ export const getFeedback = async (limitCount: number = 20, startAfter?: any): Pr
   );
 
   if (startAfter) {
-    q = query(q, startAfter);
+    q = query(q, startAfterValue(startAfter));
   }
 
   const querySnapshot = await getDocs(q);

@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth';
 import { db } from '@/lib/firebase';
 import { collection, getDocs } from 'firebase/firestore';
@@ -17,11 +16,12 @@ import {
   Users,
   MessageSquare,
   Award,
-  Highlighter,
-  ChevronLeft
+  Highlighter
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import AdminNav from '@/components/admin/AdminNav';
+import { n, useAdminDrill, useAdminRecords } from '@/components/admin/admin-drill';
+import { PageTitle } from '@/components/admin/Stat';
+import { useToast } from '@/components/ui/toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 
@@ -38,6 +38,9 @@ interface ExportOption {
 
 export default function AdminExportPage() {
   const router = useRouter();
+  const drill = useAdminDrill();
+  const { load } = useAdminRecords();
+  const { addToast } = useToast();
   const { user, isAdmin, loading: authLoading } = useAuth();
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState<ExportType | null>(null);
@@ -83,20 +86,11 @@ export default function AdminExportPage() {
         if (Array.isArray(data.notes)) totalNotes += data.notes.length;
       });
 
-      // Count quiz attempts from user stats
-      let totalQuizAttempts = 0;
-      usersSnapshot.docs.forEach(doc => {
-        const userData = doc.data();
-        if (userData.stats && userData.stats.totalQuizzesTaken) {
-          totalQuizAttempts += userData.stats.totalQuizzesTaken;
-        }
-      });
-
       setCounts({
         users: usersSnapshot.size,
         feedback: feedbackSnapshot.size,
         progress: progressSnapshot.size,
-        quizzes: totalQuizAttempts,
+        quizzes: (await load()).quizzes.length,
         highlights: totalHighlights,
         notes: totalNotes
       });
@@ -105,6 +99,16 @@ export default function AdminExportPage() {
       console.error('Error loading counts:', error);
       setLoading(false);
     }
+  };
+
+  /** What each count opens. */
+  const look: Record<ExportType, () => void> = {
+    users: drill.users,
+    feedback: () => drill.feedback(),
+    progress: drill.lessons,
+    quizzes: () => drill.quizzes(),
+    highlights: () => drill.marks('highlight'),
+    notes: () => drill.marks('note'),
   };
 
   const exportOptions: ExportOption[] = [
@@ -193,24 +197,16 @@ export default function AdminExportPage() {
           break;
 
         case 'quizzes':
-          // Export quiz data from user stats in consolidated model
-          const usersQuizSnapshot = await getDocs(collection(db, 'users'));
-          data = [];
-          usersQuizSnapshot.docs.forEach(userDoc => {
-            const userData = userDoc.data();
-            if (userData.stats && userData.stats.unlockedAchievements) {
-              // Extract quiz-related data from user stats
-              data.push({
-                userId: userDoc.id,
-                totalQuizzesTaken: userData.stats.totalQuizzesTaken || 0,
-                averageQuizScore: userData.stats.averageQuizScore || 0,
-                lastActivityDate: userData.stats.lastActivityDate?.toDate?.()?.toISOString(),
-                totalXP: userData.stats.totalXP || 0,
-                level: userData.stats.level || 1
-              });
-            }
-          });
-          filename = 'user_quiz_stats';
+          // One row for each person and quiz, the same ones its count opens.
+          data = (await load()).quizzes.map((q) => ({
+            userId: q.uid,
+            quiz: q.topicId,
+            category: q.category,
+            bestScore: q.best,
+            attempts: q.attempts,
+            lastAttempt: q.at ? new Date(q.at).toISOString() : null,
+          }));
+          filename = 'quiz_results';
           break;
 
         case 'highlights':
@@ -289,7 +285,7 @@ export default function AdminExportPage() {
 
     } catch (error) {
       console.error('Export failed:', error);
-      alert('Export failed. Please try again.');
+      addToast({ title: 'The export failed', description: 'Please try again.', variant: 'destructive' });
     } finally {
       setExporting(null);
     }
@@ -317,26 +313,10 @@ export default function AdminExportPage() {
   }
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950">
-      <AdminNav />
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        {/* Back button */}
-        <div className="mb-6">
-          <Link
-            href="/admin"
-            className="inline-flex items-center text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors"
-          >
-            <ChevronLeft className="w-4 h-4 mr-1" />
-            Back to Dashboard
-          </Link>
-        </div>
+    <div>
+      <div>
 
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Data Export</h1>
-          <p className="text-neutral-600 dark:text-neutral-400">
-            Export platform data for analysis and reporting
-          </p>
-        </div>
+        <PageTitle title="Export" sub="Download the records. Click a count to look at them first." />
 
         {/* Export Format Selection */}
         <div className="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-6 mb-8">
@@ -389,12 +369,10 @@ export default function AdminExportPage() {
                   </div>
                 </div>
                 {option.count !== undefined && (
-                  <div className="text-right">
-                    <div className="text-2xl font-bold text-neutral-900 dark:text-neutral-100">
-                      {option.count.toLocaleString()}
-                    </div>
-                    <div className="text-xs text-neutral-500">records</div>
-                  </div>
+                  <button type="button" onClick={look[option.id]} className="shrink-0 rounded text-right hover:underline">
+                    <span className="block text-2xl font-bold tabular-nums">{n(option.count)}</span>
+                    <span className="block text-xs text-neutral-500">{option.id === 'progress' ? 'people' : 'records'}</span>
+                  </button>
                 )}
               </div>
               

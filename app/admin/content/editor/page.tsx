@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
-  ArrowLeft,
   BookOpen,
   ExternalLink,
   FilePenLine,
@@ -16,6 +15,8 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { sectionName, useAdminDrill } from '@/components/admin/admin-drill';
 import { useAuth } from '@/hooks/useAuth';
 
 interface EditableContentSummary {
@@ -47,6 +48,7 @@ async function readApiError(response: Response): Promise<string> {
 
 export default function AdminContentEditorIndexPage() {
   const router = useRouter();
+  const drill = useAdminDrill();
   const { user, isAdmin, loading: authLoading } = useAuth();
   const [data, setData] = useState<ContentIndexResponse | null>(null);
   const [query, setQuery] = useState('');
@@ -135,18 +137,10 @@ export default function AdminContentEditorIndexPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-8">
       <div>
-        <Link
-          href="/admin"
-          className="mb-5 inline-flex items-center gap-2 text-sm text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Admin dashboard
-        </Link>
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <h1 className="flex items-center gap-3 text-3xl font-bold">
-              <FilePenLine className="h-8 w-8 text-indigo-600 dark:text-indigo-400" />
-              Content Studio
+            <h1 className="text-2xl font-bold sm:text-3xl">
+              Content studio
             </h1>
             <p className="mt-2 max-w-3xl text-neutral-600 dark:text-neutral-400">
               Draft safely, compose structured lesson blocks, preview the real rendered page,
@@ -180,21 +174,17 @@ export default function AdminContentEditorIndexPage() {
             className="pl-9"
           />
         </label>
-        <label>
-          <span className="sr-only">Filter by section</span>
-          <select
-            value={section}
-            onChange={(event) => setSection(event.target.value)}
-            className="h-10 w-full rounded-md border border-neutral-300 bg-white px-3 text-sm dark:border-neutral-700 dark:bg-neutral-950"
-          >
-            <option value={ALL_SECTIONS}>All sections</option>
-            {sections.map((sectionName) => (
-              <option key={sectionName} value={sectionName}>
-                {sectionName}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div>
+          <Select value={section} onValueChange={setSection}>
+            <SelectTrigger aria-label="Section"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_SECTIONS}>All sections</SelectItem>
+              {sections.map((name) => (
+                <SelectItem key={name} value={name}>{sectionName(name)}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         <Button
           type="button"
           variant={draftsOnly ? 'default' : 'outline'}
@@ -223,7 +213,9 @@ export default function AdminContentEditorIndexPage() {
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="truncate font-semibold">{entry.title}</h2>
+                    <h2 className="min-w-0 font-semibold">
+                      <button type="button" onClick={() => drill.lesson(entry.slug)} className="break-words rounded text-left hover:underline" title="Who finished it, and how its quiz goes">{entry.title}</button>
+                    </h2>
                     <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
                       {entry.section}
                     </span>
@@ -244,7 +236,7 @@ export default function AdminContentEditorIndexPage() {
                     {new Date(entry.lastModified).toLocaleDateString()}
                   </p>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
                   <Button variant="outline" size="sm" asChild>
                     <Link href={entry.path as any} target="_blank">
                       <ExternalLink className="mr-2 h-4 w-4" />

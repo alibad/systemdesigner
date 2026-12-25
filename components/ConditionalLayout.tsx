@@ -8,7 +8,6 @@ import NavBar from "@/components/ui/NavBar";
 import UserMenu from "@/components/ui/UserMenu";
 import SideNav from "@/components/ui/SideNav";
 import ControlsWrapper from "@/components/ControlsWrapper";
-import AdminHeaderNotifications from "@/components/admin/AdminHeaderNotifications";
 import TextSelectionFeedback from "@/components/TextSelectionFeedback";
 import GamificationDisplay from "@/components/GamificationDisplay";
 import SignupNudgeProvider from "@/components/SignupNudgeProvider";
@@ -28,6 +27,9 @@ export default function ConditionalLayout({
 
   // The Human Quest "Path" homepage preview (app/path) brings its own questbar and footer.
   if (pathname === "/path") return <>{children}</>;
+
+  // The admin brings its own menu (app/admin/layout.tsx).
+  if ((pathname === "/admin" || pathname.startsWith("/admin/")) && !isAdminWhiteboardView) return <>{children}</>;
 
   if (pathname === "/learn") {
     return (
@@ -87,8 +89,7 @@ export default function ConditionalLayout({
         <div className="flex items-center justify-between p-4 lg:hidden border-b border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 sticky top-0 z-40 shadow-sm">
           <NavBar />
           <div className="flex items-center">
-            <AdminHeaderNotifications />
-            <div id="user-menu" className="ml-2">
+                <div id="user-menu" className="ml-2">
               <UserMenu />
             </div>
           </div>
@@ -96,8 +97,7 @@ export default function ConditionalLayout({
 
         {/* Desktop user menu and notifications (right) */}
         <div className="hidden lg:flex items-center fixed top-3 right-3 z-50 pointer-events-auto">
-          <AdminHeaderNotifications />
-          <div id="user-menu" className="ml-3">
+            <div id="user-menu" className="ml-3">
             <UserMenu />
           </div>
         </div>
@@ -136,8 +136,7 @@ export default function ConditionalLayout({
       <div className="flex items-center justify-between p-4 lg:hidden border-b border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 sticky top-0 z-40 shadow-sm">
         <NavBar />
         <div className="flex items-center">
-          <AdminHeaderNotifications />
-          <div id="user-menu" className="ml-2">
+            <div id="user-menu" className="ml-2">
             <UserMenu />
           </div>
         </div>
@@ -145,7 +144,6 @@ export default function ConditionalLayout({
 
       {/* Desktop user menu and notifications (right) */}
       <div className="hidden lg:flex items-center fixed top-3 right-3 z-50 pointer-events-auto">
-        <AdminHeaderNotifications />
         <div id="user-menu" className="ml-3">
           <UserMenu />
         </div>

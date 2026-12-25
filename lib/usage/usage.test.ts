@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { latestDate, storedDate } from '../stored-date';
 import { buildFunnelReport, type VisitorRecord } from './real-people';
+import { countsOnly } from './report';
 import { decodeFields, encodeFields } from './store';
 import { applyUsage, parseUsageReport, sourceOf, type UsageReport } from './visitor';
 
@@ -9,6 +10,16 @@ const now = Date.parse('2026-12-25T10:00:00Z');
 const DAY = 86_400_000;
 const seen = (more: Partial<UsageReport> = {}): UsageReport => ({ id, source: 'google', engaged: false, features: [], ...more });
 const member = (createdAt: number, staff = false) => ({ createdAt, staff });
+
+describe('what Hangar may read', () => {
+  it('drops the row for each person and keeps every count', () => {
+    const report = { ...buildFunnelReport({ id: 'app', name: 'App', url: '', adminUrl: '' }, [], now), people: [] } as Parameters<typeof countsOnly>[0];
+    const { people, ...counts } = report;
+    expect(people).toBeDefined();
+    expect(countsOnly(report)).toEqual(counts);
+    expect(countsOnly(report)).not.toHaveProperty('people');
+  });
+});
 
 describe('usage visitors', () => {
   it('starts a new browser as a visit and changes nothing when the same is said twice', () => {

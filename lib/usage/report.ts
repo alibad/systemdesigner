@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { SITE_URL } from '@/lib/site-config';
-import { buildFunnelReport, type FunnelReport } from './real-people';
+import { buildFunnelReport, FUNNEL_RANGES, funnelPeople, windowStart, type FunnelReport } from './real-people';
 import { firstVisitor, visitorsSince } from './store';
 import { FEATURES, SOURCES, type Feature, type Source } from './visitor';
 
@@ -17,6 +17,12 @@ async function build(now: number): Promise<FunnelReport> {
     now,
     first,
   );
+  const start = windowStart(Math.max(...FUNNEL_RANGES), now);
+  report.people = funnelPeople(visitors.filter((v) => v.firstSeenAt >= start && v.firstSeenAt <= now)).map((person) => ({
+    ...person,
+    source: SOURCES[person.source as Source] ?? person.source,
+    used: person.used.map((name) => FEATURES[name as Feature]?.label ?? name),
+  }));
   for (const window of report.windows) {
     for (const row of window.sources) row.source = SOURCES[row.source as Source] ?? row.source;
     for (const feature of window.features) {
@@ -26,6 +32,12 @@ async function build(now: number): Promise<FunnelReport> {
   return report;
 }
 
+/** What Hangar's key may read: the same report without the row for each person. */
+export function countsOnly({ people: _people, ...counts }: FunnelReport): FunnelReport {
+  return counts;
+}
+
+/** The report with one unnamed row per person. Only for the app's own admin; see countsOnly. */
 export function usageReport(now = Date.now()): Promise<FunnelReport> {
   if (!last || now - last.at > FRESH_MS) {
     const entry = { at: now, report: build(now) };

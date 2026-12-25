@@ -1,32 +1,19 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
-import AdminPageLayout from '@/components/admin/AdminPageLayout';
-import { UsageReport } from '@/components/usage/UsageReport';
+import { useMemo } from 'react';
+import { DayBars, Facts, Rows, Section, useDetails } from '@/components/admin-kit/admin-kit';
+import { PageTitle } from '@/components/admin/Stat';
 import { useAuth } from '@/hooks/useAuth';
+import { RealPeopleFunnel } from '@/lib/usage/funnel-view';
 
 export default function AdminUsagePage() {
-  const router = useRouter();
-  const { user, isAdmin, loading } = useAuth();
-  const allowed = Boolean(user && isAdmin);
-
-  useEffect(() => {
-    if (!loading && !allowed) router.push('/');
-  }, [loading, allowed, router]);
-
-  if (!user || !allowed) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-neutral-500" />
-      </div>
-    );
-  }
-
+  const { user } = useAuth();
+  const { open } = useDetails();
+  const ui = useMemo(() => ({ open, Section, Rows, Facts, DayBars }), [open]);
   return (
-    <AdminPageLayout title="Usage">
-      <UsageReport getToken={() => user.getIdToken()} />
-    </AdminPageLayout>
+    <>
+      <PageTitle title="Real people" sub="New people by how far they got. Hangar shows this same report, without the row for each person." />
+      {user && <RealPeopleFunnel getToken={() => user.getIdToken()} accent="var(--adm-accent)" ui={ui} />}
+    </>
   );
 }
