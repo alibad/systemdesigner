@@ -16,6 +16,8 @@ import CodingExercise from "./CodingExercise";
 import SkillPractice from "./SkillPractice";
 import LearningLab from "./LearningLab";
 import SystemScene from "./SystemScene";
+import HelpfulPrompt from "@/components/shared/HelpfulPrompt";
+import SignInModal from "@/components/ui/SignInModal";
 import type { SessionResume } from "@/lib/learning-resume";
 import type { AttemptEvidence } from "@/lib/learning-evidence";
 import { ALL_SKILLS } from "@/lib/learning-path";
@@ -40,6 +42,8 @@ export default function LearningSession({
   draftHistory,
   savedSession,
   onSaveSession,
+  ahead = false,
+  onSignedIn,
 }: {
   draftHistory?: { value: string; updatedAt: number }[];
   savedSession?: SessionResume;
@@ -55,6 +59,10 @@ export default function LearningSession({
   onEvidence: (evidence: AttemptEvidence) => void;
   completionLabel?: string;
   nextLessonTitle?: string;
+  /** Practiced before the path unlocks it: useful, but not recorded as progress. */
+  ahead?: boolean;
+  /** Present for a guest who can create an account; runs once they have. */
+  onSignedIn?: () => void;
 }) {
   const initial = useRef(
     savedSession?.revision === step.revision ? savedSession : undefined,
@@ -93,6 +101,7 @@ export default function LearningSession({
       setLessonProgress({ completed, total }),
     [],
   );
+  const [signIn, setSignIn] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const failedSkills = useRef(new Set<string>(resume.current.failedSkills));
   const report = (
@@ -119,7 +128,7 @@ export default function LearningSession({
     requestAnimationFrame(() => heading.current?.focus());
   const finish = () => {
     for (const skillId of step.skillIds) report(true, false, skillId, true);
-    setEarnedXP(mastered ? 0 : STEP_XP);
+    setEarnedXP(mastered || ahead ? 0 : STEP_XP);
     onComplete();
     setPhase("done");
     focusHeading();
@@ -376,7 +385,11 @@ export default function LearningSession({
                 <Check className="h-12 w-12" strokeWidth={3} />
               </div>
               <h2 className="text-xl font-bold text-emerald-700 dark:text-emerald-400">
-                {earnedXP > 0 ? `+${earnedXP} path XP` : "Review complete!"}
+                {earnedXP > 0
+                  ? `+${earnedXP} path XP`
+                  : ahead
+                    ? "Practice complete!"
+                    : "Review complete!"}
               </h2>
               {step.success && (
                 <p className="text-2xl font-bold leading-8 tracking-tight">
@@ -392,20 +405,39 @@ export default function LearningSession({
               <p className="text-neutral-600 dark:text-neutral-300">
                 {earnedXP > 0
                   ? "A little more capable than when you started."
-                  : "Another useful repetition. Your next review will follow your practice."}
+                  : ahead
+                    ? "This was a taste of the guided path. It will count once you reach it there."
+                    : "Another useful repetition. Your next review will follow your practice."}
               </p>
               <p className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
                 {step.takeaway}
               </p>
+              <HelpfulPrompt contentId={step.id} surface="path" />
+              {onSignedIn && (
+                <div className="rounded-xl border border-sky-200 p-4 dark:border-sky-900">
+                  <p className="text-sm text-neutral-600 dark:text-neutral-300">
+                    Your progress is only in this browser.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSignIn(true)}
+                    className="mt-2 min-h-11 rounded-xl px-4 font-semibold text-sky-700 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:text-sky-300"
+                  >
+                    Save my progress
+                  </button>
+                </div>
+              )}
               <div className="learning-actions">
                 {onContinue && (
                   <button
                     onClick={onContinue}
-                    aria-label="Continue learning"
+                    aria-label={
+                      ahead ? "Start the guided path" : "Continue learning"
+                    }
                     className="learning-primary"
                   >
                     <span>
-                      Continue learning
+                      {ahead ? "Start the guided path" : "Continue learning"}
                       {nextLessonTitle && (
                         <span className="mt-1 block text-xs font-normal">
                           {nextLessonTitle}
@@ -425,6 +457,14 @@ export default function LearningSession({
             </div>
           )}
         </div>
+        {onSignedIn && (
+          <SignInModal
+            intent="save"
+            isOpen={signIn}
+            onClose={() => setSignIn(false)}
+            onSignedIn={onSignedIn}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

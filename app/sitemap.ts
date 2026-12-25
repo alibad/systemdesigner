@@ -32,6 +32,7 @@ const STANDALONE_PATHS = [
   '/workshop/system-design',
   '/workshop/architecture-decisions',
   '/roadmap',
+  '/privacy',
 ]
 
 const lessonUpdated = (node: ContentNode) =>

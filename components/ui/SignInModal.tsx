@@ -1,17 +1,23 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
+import type { Route } from 'next';
 import { signInWithGoogle, signInWithEmail, signUpWithEmail, resetPassword } from '@/lib/firebase';
 import { detectWebView, getWebViewAuthMessage } from '@/lib/webview-detector';
 
 interface SignInModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Runs after a successful sign-in or sign-up, before the modal closes. */
+  onSignedIn?: () => void;
+  /** "save" speaks to a learner with no account yet, who wants to keep their progress. */
+  intent?: 'signin' | 'save';
 }
 
 type AuthMode = 'signin' | 'signup' | 'reset';
 
-export default function SignInModal({ isOpen, onClose }: SignInModalProps) {
+export default function SignInModal({ isOpen, onClose, onSignedIn, intent = 'signin' }: SignInModalProps) {
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -64,6 +70,7 @@ export default function SignInModal({ isOpen, onClose }: SignInModalProps) {
       setLoading(true);
       setError('');
       await signInWithGoogle();
+      onSignedIn?.();
       onClose();
     } catch (error: any) {
       console.error('Google sign in failed:', error);
@@ -98,6 +105,7 @@ export default function SignInModal({ isOpen, onClose }: SignInModalProps) {
       } else {
         await signInWithEmail(email, password);
       }
+      onSignedIn?.();
       onClose();
     } catch (error: any) {
       setError(error.message || 'Authentication failed. Please try again.');
@@ -154,6 +162,7 @@ export default function SignInModal({ isOpen, onClose }: SignInModalProps) {
             <button
               onClick={() => {
                 setShowWebViewWarning(false);
+                if (intent === 'save') setAuthMode('signup');
                 setShowEmailAuth(true);
               }}
               className="w-full bg-indigo-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-indigo-700 transition-colors"
@@ -187,6 +196,8 @@ export default function SignInModal({ isOpen, onClose }: SignInModalProps) {
                 : authMode === 'signup'
                 ? 'Create Account'
                 : 'Reset Password'
+              : intent === 'save'
+              ? 'Save your progress'
               : 'Welcome Back'}
           </h2>
           <button
@@ -202,7 +213,9 @@ export default function SignInModal({ isOpen, onClose }: SignInModalProps) {
         {!showEmailAuth ? (
           <>
             <p className="text-neutral-600 dark:text-neutral-400 mb-6">
-              Sign in to save your progress and access your work from any device.
+              {intent === 'save'
+                ? 'Create a free account to keep your progress and continue on any device.'
+                : 'Sign in to save your progress and access your work from any device.'}
             </p>
 
             <button
@@ -240,10 +253,13 @@ export default function SignInModal({ isOpen, onClose }: SignInModalProps) {
             </div>
 
             <button
-              onClick={() => setShowEmailAuth(true)}
+              onClick={() => {
+                if (intent === 'save') setAuthMode('signup');
+                setShowEmailAuth(true);
+              }}
               className="w-full bg-indigo-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-indigo-700 transition-colors"
             >
-              Sign In with Email
+              {intent === 'save' ? 'Sign Up with Email' : 'Sign In with Email'}
             </button>
           </>
         ) : (
@@ -376,6 +392,9 @@ export default function SignInModal({ isOpen, onClose }: SignInModalProps) {
             </div>
           </>
         )}
+        <p className="mt-6 text-center text-xs text-neutral-500 dark:text-neutral-400">
+          <Link href={"/privacy" as Route} className="underline underline-offset-2">How we use your data</Link>
+        </p>
       </div>
     </div>
   );

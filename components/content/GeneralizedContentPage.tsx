@@ -4,11 +4,13 @@ import AdminEditContentLink from '@/components/admin/AdminEditContentLink';
 import CapacityChallenge from '@/components/challenges/CapacityChallenge';
 import ContentBreadcrumbs from '@/components/content/ContentBreadcrumbs';
 import ContentRelatedLinks from '@/components/content/ContentRelatedLinks';
+import LessonPracticeLink from '@/components/content/LessonPracticeLink';
 import DailyReviewCard from '@/components/challenges/DailyReviewCard';
 import TradeoffChallenge from '@/components/challenges/TradeoffChallenge';
 import LessonCompletion from '@/components/LessonCompletion';
 import LessonHeader from '@/components/fundamentals/LessonHeader';
 import MarkdocLesson from '@/components/markdoc/MarkdocLesson';
+import HelpfulPrompt from '@/components/shared/HelpfulPrompt';
 import ImprovePage from '@/components/shared/ImprovePage';
 import type { LearningCategory } from '@/hooks/useProgressTracking';
 import {
@@ -151,6 +153,7 @@ export default function GeneralizedContentPage({
           category={section as LearningCategory}
         />
       )}
+      {policy.showHeader && <LessonPracticeLink path={content.path} />}
 
       <div className="max-w-[1200px] mx-auto px-4 md:px-6 py-8 pt-4">
         {policy.showDailyReview && <DailyReviewCard />}
@@ -162,7 +165,8 @@ export default function GeneralizedContentPage({
         {content.shell === 'practice' && <PracticeChallengeBlocks slug={content.slug} />}
 
         {policy.showCompletion && (
-          <div className="mt-12">
+          <div className="mt-12 space-y-6">
+            <HelpfulPrompt contentId={content.id} surface="lesson" />
             <LessonCompletion
               lessonSlug={content.slug}
               category={section as LearningCategory}
