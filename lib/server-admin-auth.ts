@@ -3,6 +3,8 @@ import { isEmailAdmin } from '@/lib/admin-security';
 
 interface FirebaseAccount {
   localId?: string;
+  /** Epoch milliseconds, as text. */
+  createdAt?: string;
   email?: string;
   emailVerified?: boolean;
   disabled?: boolean;
@@ -38,10 +40,11 @@ function readBearerToken(request: NextRequest): string {
   return token;
 }
 
-export async function verifyFirebaseAdminToken(
+/** The account an ID token belongs to, asked of Firebase itself. */
+export async function lookupFirebaseAccount(
   idToken: string,
   fetchImpl: typeof fetch = fetch,
-): Promise<VerifiedAdmin> {
+): Promise<FirebaseAccount & { localId: string }> {
   const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
   if (!apiKey) {
     throw new AdminAuthenticationError(
@@ -66,9 +69,20 @@ export async function verifyFirebaseAdminToken(
 
   const payload = (await response.json()) as FirebaseAccountLookupResponse;
   const account = payload.users?.[0];
-  const email = account?.email?.trim().toLowerCase();
+  if (!account?.localId || account.disabled) {
+    throw new AdminAuthenticationError('Your admin session is invalid or disabled.', 401);
+  }
+  return { ...account, localId: account.localId };
+}
 
-  if (!account?.localId || !email || account.disabled) {
+export async function verifyFirebaseAdminToken(
+  idToken: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<VerifiedAdmin> {
+  const account = await lookupFirebaseAccount(idToken, fetchImpl);
+  const email = account.email?.trim().toLowerCase();
+
+  if (!email) {
     throw new AdminAuthenticationError('Your admin session is invalid or disabled.', 401);
   }
 

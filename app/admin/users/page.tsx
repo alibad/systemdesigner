@@ -6,7 +6,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth';
 import { db } from '@/lib/firebase';
-import { collection, getDocs, orderBy, query, limit } from 'firebase/firestore';
+import { latestDate } from '@/lib/stored-date';
+import { collection, getDocs, orderBy, query } from 'firebase/firestore';
 import {
   Users,
   Activity,
@@ -95,8 +96,7 @@ export default function AdminUsersPage() {
     try {
       const usersQuery = query(
         collection(db, 'users'),
-        orderBy('createdAt', 'desc'),
-        limit(50)
+        orderBy('createdAt', 'desc')
       );
       
       const usersSnapshot = await getDocs(usersQuery);
@@ -115,7 +115,9 @@ export default function AdminUsersPage() {
           photoURL: userData.photoURL,
           isAdmin: userData.isAdmin || false,
           createdAt: userData.createdAt?.toDate(),
-          lastActive: userData.lastActive?.toDate(),
+          lastActive:
+            latestDate(userData.lastActive, userData.lastLoginAt, userData.stats?.lastActivityDate) ??
+            undefined,
           isAnonymous: userData.isAnonymous || false,
           stats: userData.stats ? {
             level: userData.stats.level || 1,
@@ -235,7 +237,7 @@ export default function AdminUsersPage() {
         {/* Users Table */}
         <div className="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">
           <div className="p-6 border-b border-neutral-200 dark:border-neutral-800">
-            <h2 className="text-xl font-semibold">Recent Users</h2>
+            <h2 className="text-xl font-semibold">All users</h2>
           </div>
           
           <div className="overflow-x-auto">

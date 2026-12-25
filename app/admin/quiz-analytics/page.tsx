@@ -27,7 +27,7 @@ interface QuizStats {
     category: string;
     score: number;
     percentage: number;
-    completedAt: Date;
+    completedAt: Date | null;
     userEmail?: string;
   }>;
   topPerformingQuizzes: Array<{
@@ -314,7 +314,7 @@ export default function QuizAnalyticsPage() {
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-1 text-sm text-neutral-500">
                         <Clock className="w-4 h-4" />
-                        {quiz.completedAt.toLocaleDateString()}
+                        {quiz.completedAt?.toLocaleDateString() ?? 'Unknown'}
                       </div>
                     </td>
                     <td className="py-3 px-4 text-xs text-neutral-500">

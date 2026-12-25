@@ -27,6 +27,8 @@ The September sections below are a historical record. This section is the curren
 
 **Guided path analytics.** `/learn` sends `path_session_started` and `path_session_completed` (`lib/learning-analytics.ts`), named apart from the library's `lesson_started` and `lesson_completed`. To break them down by `course`, `attempt`, `source` or `study_day` in Google Analytics, register those parameters as custom dimensions.
 
+**Usage report (Dec 25).** `/admin/usage` and Hangar's Real people page read one report, `GET /api/admin/funnel`. `UsageTracker` sends nothing until a real click, key or scroll; `POST /api/usage` keeps one record per browser in the Firestore collection `usageVisitors`, which browsers can't reach. `lib/usage/real-people.ts` is a copy of Hangar's file: change it there first. Record new features with `recordFeature` and name them in `lib/usage/visitor.ts`. Counting is off until `USAGE_SERVICE_ACCOUNT` and `FUNNEL_READ_KEY` are set in Vercel; `scripts/connect-usage-report.sh` sets both and connects Hangar. New accounts also send `sign_up` to Google Analytics, and `users.lastActive` is now written once a day.
+
 **Known stale check:** `pnpm qa:learning-continuity` stops at its "matching" step because no catalog session fits its lookup. It is the script, not the product.
 
 **Gates on the December 23 update:** 401 unit tests passed (6 Firebase emulator tests skipped), typecheck, lint, content validation, the secret scan, the production build, `qa:learning-path` and `qa:first-month`.

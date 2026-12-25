@@ -1,3 +1,4 @@
+import { recordFeature } from './usage/client';
 import { initializeApp } from 'firebase/app';
 import { getAuth, signInWithPopup, GoogleAuthProvider, User, setPersistence, browserLocalPersistence, linkWithCredential, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, updateProfile } from 'firebase/auth';
 import { getFirestore, initializeFirestore, collection, doc, addDoc, getDocs, getDoc, updateDoc, deleteDoc, query, where, orderBy, limit, Timestamp, setDoc, increment } from 'firebase/firestore';
@@ -274,7 +275,8 @@ export const createDiagram = async (diagramData: Omit<FirebaseDiagram, 'id' | 'c
   });
 
   // Do NOT maintain any diagrams index in user document
-  
+
+  recordFeature('whiteboard_created');
   return docRef.id;
 };
 
@@ -1503,6 +1505,21 @@ export const invalidateUserDocCache = (uid: string): void => {
   console.log('🗑️ [CACHE] Invalidated user document cache for user:', uid);
 };
 
+/** Notes that a signed-in learner was here today. A sign-in lasts for weeks, so lastLoginAt can't show it. */
+export const markActiveToday = async (user: User): Promise<void> => {
+  if (user.isAnonymous || typeof window === 'undefined') return;
+  const key = `active_day_${user.uid}`;
+  const today = new Date().toISOString().slice(0, 10);
+  try {
+    if (localStorage.getItem(key) === today) return;
+    localStorage.setItem(key, today);
+    await updateDoc(doc(usersCollection, user.uid), { lastActive: Timestamp.now() });
+  } catch (error) {
+    localStorage.removeItem(key);
+    console.error('Could not note activity:', error);
+  }
+};
+
 export const createOrUpdateUserDocument = async (user: User): Promise<UserDocument> => {
   // Do NOT write user docs for anonymous sessions (incognito viewers)
   if (user.isAnonymous) {
@@ -1665,6 +1682,7 @@ export const createOrUpdateUserDocument = async (user: User): Promise<UserDocume
       }
 
       await setDoc(userRef, newUserData);
+      void trackEvent('sign_up', { method: user.providerData[0]?.providerId ?? 'unknown' });
 
       // Trigger admin notification for new user registration (with multi-layer deduplication)
       try {
@@ -2129,6 +2147,7 @@ export const trackPageView = (page_title: string, page_location?: string) => {
 
 // Learning analytics
 export const trackLessonStarted = (lesson_slug: string, category: string) => {
+  recordFeature('lesson_opened');
   trackEvent('lesson_started', {
     lesson_slug,
     category,
@@ -2137,6 +2156,7 @@ export const trackLessonStarted = (lesson_slug: string, category: string) => {
 };
 
 export const trackLessonCompleted = (lesson_slug: string, category: string, time_spent?: number) => {
+  recordFeature('lesson_completed');
   trackEvent('lesson_completed', {
     lesson_slug,
     category,

@@ -19,7 +19,8 @@ import {
   Smartphone,
   FileText,
   FilePenLine,
-  Clapperboard
+  Clapperboard,
+  TrendingUp
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -148,7 +149,6 @@ export default function AdminDashboard() {
     {
       title: 'Total Users',
       value: stats.totalUsers.toLocaleString(),
-      change: '+12%',
       icon: Users,
       color: 'text-blue-600',
       bgColor: 'bg-blue-100 dark:bg-blue-900/20',
@@ -194,6 +194,7 @@ export default function AdminDashboard() {
 
 
   const quickActions = [
+    { label: 'Usage', href: '/admin/usage' as const, icon: TrendingUp },
     { label: 'Edit Content', href: '/admin/content/editor' as const, icon: FilePenLine },
     { label: 'Walkthroughs', href: '/admin/walkthroughs' as const, icon: Clapperboard },
     { label: 'View Feedback', href: '/admin/feedback' as const, icon: MessageSquare },
@@ -243,11 +244,6 @@ export default function AdminDashboard() {
                 <div className={`p-3 rounded-lg ${card.bgColor}`}>
                   <card.icon className={`w-6 h-6 ${card.color}`} />
                 </div>
-                {card.change && (
-                  <span className="text-xs font-medium text-green-600 bg-green-100 dark:bg-green-900/20 px-2 py-1 rounded">
-                    {card.change}
-                  </span>
-                )}
                 {card.badge && (
                   <span className="text-xs font-medium text-red-600 bg-red-100 dark:bg-red-900/20 px-2 py-1 rounded">
                     {card.badge}

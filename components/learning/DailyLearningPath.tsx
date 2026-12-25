@@ -1,5 +1,6 @@
 "use client";
 
+import { recordFeature } from "@/lib/usage/client";
 import Link from "next/link";
 import type { Route } from "next";
 import { useEffect, useRef, useState } from "react";
@@ -207,6 +208,7 @@ export default function DailyLearningPath() {
       resumed: Boolean(learning.data.sessions[step.id]?.value),
     });
     void trackEvent(started.name, started.params);
+    recordFeature("path_opened");
   }
 
   function startGuidedPath() {
@@ -902,6 +904,7 @@ export default function DailyLearningPath() {
             });
             void trackEvent(finished.name, finished.params);
             if (sessionAhead) return;
+            recordFeature("path_completed");
             update((value) => completePathStep(value, session.id));
             if (sessionDay)
               learning.finishJourneyTask(sessionDay.id, session.id);

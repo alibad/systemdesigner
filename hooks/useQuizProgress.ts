@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { userStorage } from '@/lib/unified-storage';
 import { FirebaseQuizAttempt, getUserQuizAttempts } from '@/lib/firebase';
 import { Timestamp } from 'firebase/firestore';
+import { recordFeature } from '@/lib/usage/client';
 import { useAuth } from '@/hooks/useAuth';
 
 export function useQuizProgress(lessonSlug: string) {
@@ -80,6 +81,7 @@ export function useQuizProgress(lessonSlug: string) {
 
 
       // Quiz attempt saved via UnifiedStorage (consolidated model)
+      recordFeature('quiz_taken');
 
       // Reload quiz attempts to get updated data
       await loadQuizProgress();

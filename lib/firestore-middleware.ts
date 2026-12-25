@@ -9,6 +9,7 @@
  * - Performance monitoring
  */
 
+import { storedDate } from './stored-date';
 import {
   collection,
   doc,
@@ -577,7 +578,7 @@ class FirestoreMiddleware {
       category: string;
       score: number;
       percentage: number;
-      completedAt: Date;
+      completedAt: Date | null;
       userEmail?: string;
     }>;
     topPerformingQuizzes: Array<{
@@ -600,7 +601,7 @@ class FirestoreMiddleware {
         category: string;
         score: number;
         percentage: number;
-        completedAt: Date;
+        completedAt: Date | null;
         userEmail?: string;
       }> = [];
 
@@ -642,9 +643,7 @@ class FirestoreMiddleware {
             category,
             score: quiz.bestScore || 0,
             percentage: quiz.bestScore || 0,
-            completedAt: quiz.lastAttempt && typeof (quiz.lastAttempt as any).toDate === 'function'
-              ? (quiz.lastAttempt as any).toDate()
-              : new Date(),
+            completedAt: storedDate(quiz.lastAttempt),
             userEmail: 'User ID: ' + userProgress.userId // For privacy
           });
         }
@@ -660,7 +659,7 @@ class FirestoreMiddleware {
 
       // Get recent quizzes (last 20)
       const recentQuizzes = allQuizAttempts
-        .sort((a, b) => b.completedAt.getTime() - a.completedAt.getTime())
+        .sort((a, b) => (b.completedAt?.getTime() ?? 0) - (a.completedAt?.getTime() ?? 0))
         .slice(0, 20);
 
       // Get top performing quizzes
