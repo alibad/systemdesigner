@@ -5,6 +5,7 @@ import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from 'fire
 import { getAnalytics, logEvent, isSupported } from 'firebase/analytics';
 import { isEmailAdmin } from './admin-security';
 import { firebaseConfig, isFirebaseConfigured } from './site-config';
+import { personUsed } from './real-people/people-client';
 
 export { isFirebaseConfigured } from './site-config';
 
@@ -1966,6 +1967,8 @@ export const createWhiteboardMetadata = async (title: string, description?: stri
     // Bust cache so UI reload sees the fresh list
     invalidateUserDocCache(user.uid);
   }
+
+  personUsed('whiteboard');
 
   // Trigger whiteboard creation notification (async, don't block)
   if (!user.isAnonymous) {

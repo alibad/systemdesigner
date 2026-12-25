@@ -19,7 +19,8 @@ import {
   Smartphone,
   FileText,
   FilePenLine,
-  Clapperboard
+  Clapperboard,
+  Footprints,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -195,6 +196,7 @@ export default function AdminDashboard() {
 
   const quickActions = [
     { label: 'Edit Content', href: '/admin/content/editor' as const, icon: FilePenLine },
+    { label: 'Real People', href: '/admin/people' as const, icon: Footprints },
     { label: 'Walkthroughs', href: '/admin/walkthroughs' as const, icon: Clapperboard },
     { label: 'View Feedback', href: '/admin/feedback' as const, icon: MessageSquare },
     { label: 'User Management', href: '/admin/users' as const, icon: Users },

@@ -10,6 +10,7 @@ import {
   markLessonCompleted,
   saveQuizAttempt
 } from './firebase';
+import { personUsed } from './real-people/people-client';
 
 // Data Types
 export interface ProgressData {
@@ -189,6 +190,7 @@ export class UnifiedStorage {
 
   // Progress Management
   async setProgress(section: string, item: string, progress: Omit<ProgressData, 'section' | 'item'>): Promise<void> {
+    if (progress.completed) personUsed('lesson_finished');
     console.log('📈 UNIFIED STORAGE setProgress:', {
       section,
       item,
@@ -251,6 +253,7 @@ export class UnifiedStorage {
 
   // Quiz Management
   async setQuizAttempt(quizId: string, attempt: Omit<QuizAttempt, 'quizId'>): Promise<void> {
+    personUsed('quiz');
     console.log('🎯 UNIFIED STORAGE setQuizAttempt:', {
       quizId,
       score: attempt.score,
@@ -294,6 +297,7 @@ export class UnifiedStorage {
 
   // Highlights Management
   async addHighlight(highlight: Omit<UserHighlight, 'id' | 'timestamp'>): Promise<void> {
+    personUsed('notes');
     await this.waitForMigration();
 
     const fullHighlight: UserHighlight = {
@@ -398,6 +402,7 @@ export class UnifiedStorage {
   }
 
   async addNote(note: Omit<UserNote, 'id' | 'timestamp'>): Promise<void> {
+    personUsed('notes');
     await this.waitForMigration();
 
     const fullNote: UserNote = {

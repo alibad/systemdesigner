@@ -67,6 +67,7 @@ import {
 } from "@/lib/learning-journey";
 import { adaptiveReviewQueue } from "@/lib/learning-evidence";
 import { trackEvent } from "@/lib/firebase";
+import { personUsed } from "@/lib/real-people/people-client";
 import {
   sessionCompletedEvent,
   sessionStartedEvent,
@@ -172,6 +173,7 @@ export default function DailyLearningPath() {
       resumed: Boolean(learning.data.sessions[step.id]?.value),
     });
     void trackEvent(started.name, started.params);
+    personUsed("guided_path");
   }
 
   return (

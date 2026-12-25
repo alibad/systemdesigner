@@ -13,6 +13,7 @@ import {
   isFirebaseConfigured,
 } from '@/lib/firebase';
 import { useAuth } from '@/hooks/useAuth';
+import { personUsed } from '@/lib/real-people/people-client';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -279,6 +280,7 @@ export default function AIChat({
 
     const userMessage = nextInput.trim();
     setInput('');
+    personUsed('ai_tutor');
 
     // Add user message to chat
     const newMessages: Message[] = [
