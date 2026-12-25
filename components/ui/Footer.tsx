@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import type { Route } from 'next';
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
@@ -100,7 +101,8 @@ export default function Footer() {
         {/* Bottom bar */}
         <div className="mt-8 pt-8 border-t border-neutral-200 dark:border-neutral-800">
           <p className="text-sm text-neutral-600 dark:text-neutral-400 text-center sm:text-left">
-            © {currentYear} System Designer. All rights reserved.
+            © {currentYear} System Designer. All rights reserved.{' '}
+            <Link href={"/privacy" as Route} className="underline underline-offset-2 hover:text-neutral-900 dark:hover:text-white">Privacy</Link>
           </p>
         </div>
       </div>

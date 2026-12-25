@@ -68,6 +68,7 @@ import {
 } from "@/lib/learning-journey";
 import { adaptiveReviewQueue } from "@/lib/learning-evidence";
 import { trackEvent } from "@/lib/firebase";
+import { practiceFromHash } from "@/lib/lesson-practice";
 import {
   sessionCompletedEvent,
   sessionStartedEvent,
@@ -95,6 +96,10 @@ export default function DailyLearningPath() {
   const [placement, setPlacement] = useState(false);
   const [tab, setTab] = useState<"today" | "path" | "review">("today");
   const [sessionDay, setSessionDay] = useState<JourneyDay>();
+  const [sessionFromLesson, setSessionFromLesson] = useState(false);
+  const [sessionAhead, setSessionAhead] = useState(false);
+  const [savingGuest, setSavingGuest] = useState(false);
+  const [saveMessage, setSaveMessage] = useState("");
   const [expanded, setExpanded] = useState("");
   const course = LEARNING_TRACKS.find((item) => item.id === progress.track)!;
   const next = course.steps.find(
@@ -143,12 +148,40 @@ export default function DailyLearningPath() {
       setTab("path");
   }, [ready, owner, learning.data.journey.enrollment.value]);
 
-  function begin(step: LearningStep, day?: JourneyDay) {
-    if (!ready || !stepIsUnlocked(progress, step.id)) return;
+  // A learner who signs up to save their progress expects this browser's work in the account.
+  useEffect(() => {
+    if (!savingGuest || !ready || owner == null) return;
+    setSavingGuest(false);
+    try {
+      const guest = learning.guestProgress();
+      if (guest) learning.importBackup(guest);
+      setSaveMessage("Your progress is now in your account.");
+    } catch {
+      setSaveMessage(
+        "You’re signed in, but this browser’s progress wasn’t added. Open learning settings to review it.",
+      );
+    }
+  }, [savingGuest, ready, owner, learning]);
+  // A library lesson links here to its short practice, which may be ahead of the path.
+  useEffect(() => {
+    if (!ready || !today) return;
+    const step = practiceFromHash(window.location.hash);
+    if (!step) return;
+    window.history.replaceState(window.history.state, "", "/learn");
+    const day = currentJourneyDay(progress, learning.data.journey);
+    begin(step, day?.stepIds.includes(step.id) ? day : undefined, true);
+  });
+
+  function begin(step: LearningStep, day?: JourneyDay, fromLesson = false) {
+    const ahead = !stepIsUnlocked(progress, step.id);
+    if (!ready || (ahead && !fromLesson)) return;
+    setSessionFromLesson(fromLesson);
+    setSessionAhead(ahead);
+    setSaveMessage("");
     const target = LEARNING_TRACKS.find((item) =>
       item.steps.some((candidate) => candidate.id === step.id),
     )!;
-    if (target.id !== course.id)
+    if (target.id !== course.id && !ahead)
       update((value) => ({ ...value, track: target.id }));
     setExpanded(unitForStep(step.id)!.id);
     setSessionReview(
@@ -170,10 +203,24 @@ export default function DailyLearningPath() {
       courseId: target.id,
       review: Boolean(progress.completed[step.id]),
       studyDay: day?.number,
+      fromLesson,
+      ahead,
       resumed: Boolean(learning.data.sessions[step.id]?.value),
     });
     void trackEvent(started.name, started.params);
     recordFeature("path_opened");
+  }
+
+  function startGuidedPath() {
+    const day = currentJourneyDay(progress, learning.data.journey);
+    const id = day?.stepIds.find(
+      (stepId) =>
+        !journeyTaskDone(progress, learning.data.journey, day, stepId),
+    );
+    const step = ALL_STEPS.find((candidate) => candidate.id === id);
+    setSession(null);
+    setTab("today");
+    if (step) begin(step, day);
   }
 
   return (
@@ -340,6 +387,15 @@ export default function DailyLearningPath() {
           ))}
         </div>
       </div>
+
+      {saveMessage && (
+        <p
+          role="status"
+          className="mb-5 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
+        >
+          {saveMessage}
+        </p>
+      )}
 
       {!learning.storageAvailable && (
         <p
@@ -820,22 +876,35 @@ export default function DailyLearningPath() {
           mastered={Boolean(progress.completed[session.id])}
           reviewNumber={sessionReview}
           draftHistory={learning.data.draftHistory[session.id]}
+          ahead={sessionAhead}
+          onSignedIn={
+            owner === null && learning.accountSyncAvailable && !sessionAhead
+              ? () => setSavingGuest(true)
+              : undefined
+          }
           savedSession={learning.data.sessions[session.id]?.value ?? undefined}
-          onSaveSession={(value) => learning.saveSession(session.id, value)}
+          onSaveSession={(value) => {
+            if (!sessionAhead) learning.saveSession(session.id, value);
+          }}
           draft={learning.data.drafts[session.id]?.value}
           onDraftChange={(value) => learning.saveDraft(session.id, value)}
           onClose={() => setSession(null)}
-          onEvidence={learning.recordAttempt}
+          onEvidence={(attempt) => {
+            if (!sessionAhead) learning.recordAttempt(attempt);
+          }}
           onComplete={() => {
             const finished = sessionCompletedEvent({
               step: session,
               courseId: course.id,
               review: Boolean(progress.completed[session.id]),
               studyDay: sessionDay?.number,
+              fromLesson: sessionFromLesson,
+              ahead: sessionAhead,
               seconds: (Date.now() - sessionStartedAt.current) / 1000,
             });
             void trackEvent(finished.name, finished.params);
-    recordFeature("path_completed");
+            if (sessionAhead) return;
+            recordFeature("path_completed");
             update((value) => completePathStep(value, session.id));
             if (sessionDay)
               learning.finishJourneyTask(sessionDay.id, session.id);
@@ -846,12 +915,16 @@ export default function DailyLearningPath() {
               : undefined
           }
           nextLessonTitle={
-            sessionDay
+            sessionAhead
+              ? undefined
+              : sessionDay
               ? currentJourneyDay(progress, learning.data.journey)?.title
               : next?.title
           }
           onContinue={
-            sessionDay
+            sessionAhead
+              ? startGuidedPath
+              : sessionDay
               ? (() => {
                   const active = currentJourneyDay(
                     progress,

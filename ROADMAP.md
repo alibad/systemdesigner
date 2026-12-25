@@ -123,6 +123,7 @@ A ninth exercise goes further. The runner used to call one function per exercise
 - **Feedback and privacy.** Each feedback text box has its own microphone. Because the repository is public, a reporter's email address stays in the private admin record rather than the GitHub issue, uploaded files are readable only by the maintainer, and only the maintainer can trigger outgoing mail.
 - **Design.** The site uses the Human Quest family design ("The Path"): Fraunces headings, the shared top bar and footer, and a day and night toggle that every public page follows.
 - **Home page.** The home page opens with a silent loop of real product footage, live counts taken from the site's own content, and a call to action. A narrated tour with chapters is ready and will appear once the film is published on YouTube.
+- **From reading to practice.** Lessons that have a guided session link straight to it, guests can save their progress to an account after finishing one, each lesson ends with "Did this help?", and a privacy page says what the site stores.
 - **Upkeep.** Next.js stays on the latest patched 15.5 release, and the build, test, and image tooling is current.
 
 ## Next: validate learning outcomes and the experience on real devices

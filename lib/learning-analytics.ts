@@ -12,6 +12,10 @@ interface SessionContext {
   review: boolean;
   /** The study day in the guided journey; absent when opened from a course. */
   studyDay?: number;
+  /** Opened from the matching library lesson. */
+  fromLesson?: boolean;
+  /** Practiced before the path unlocks it, so nothing is recorded as progress. */
+  ahead?: boolean;
 }
 
 interface AnalyticsEvent {
@@ -19,12 +23,19 @@ interface AnalyticsEvent {
   params: Record<string, string | number>;
 }
 
-const describe = ({ step, courseId, review, studyDay }: SessionContext) => ({
+const describe = ({
+  step,
+  courseId,
+  review,
+  studyDay,
+  fromLesson,
+  ahead,
+}: SessionContext) => ({
   session_id: step.id,
   course: courseId,
   session_kind: step.isCheckpoint ? "checkpoint" : step.kind,
-  attempt: review ? "review" : "first",
-  source: studyDay ? "journey" : "course",
+  attempt: review ? "review" : ahead ? "ahead" : "first",
+  source: fromLesson ? "lesson" : studyDay ? "journey" : "course",
   ...(studyDay ? { study_day: studyDay } : {}),
 });
 
@@ -48,5 +59,23 @@ export function sessionCompletedEvent({
       ...describe(context),
       time_spent: Math.max(0, Math.round(seconds)),
     },
+  };
+}
+
+export type HelpfulSurface = "lesson" | "path";
+
+/** The answer is in the event name, so Google Analytics counts it without a custom dimension. */
+export function helpfulEvent({
+  contentId,
+  surface,
+  helpful,
+}: {
+  contentId: string;
+  surface: HelpfulSurface;
+  helpful: boolean;
+}) {
+  return {
+    name: helpful ? "lesson_helpful_yes" : "lesson_helpful_no",
+    params: { content_id: contentId, surface },
   };
 }

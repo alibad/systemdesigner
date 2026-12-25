@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  helpfulEvent,
   sessionCompletedEvent,
   sessionStartedEvent,
 } from "./learning-analytics";
@@ -49,5 +50,28 @@ describe("guided path analytics", () => {
       },
     });
     expect("study_day" in event.params).toBe(false);
+  });
+
+  it("marks practice opened from a lesson before the path reaches it", () => {
+    const { params } = sessionCompletedEvent({
+      step,
+      courseId: "design",
+      review: false,
+      fromLesson: true,
+      ahead: true,
+      seconds: 5,
+    });
+    expect(params).toMatchObject({ attempt: "ahead", source: "lesson" });
+  });
+
+  it("counts helpful answers by event name", () => {
+    const answer = { contentId: "redis", surface: "lesson" } as const;
+    expect(helpfulEvent({ ...answer, helpful: true })).toEqual({
+      name: "lesson_helpful_yes",
+      params: { content_id: "redis", surface: "lesson" },
+    });
+    expect(helpfulEvent({ ...answer, helpful: false }).name).toBe(
+      "lesson_helpful_no",
+    );
   });
 });
