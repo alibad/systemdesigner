@@ -8,6 +8,7 @@
  * surfaces feedback. Gamification is best-effort and never blocks the result.
  */
 
+import { recordFeature } from '@/lib/usage/client';
 import { useCallback, useState } from 'react';
 import { useGamification } from '@/contexts/GamificationContext';
 import { enqueueAtom } from '@/lib/challenges/review-queue';
@@ -49,6 +50,7 @@ export function useChallenge(challengeId: string, kind: ChallengeKind, reviewPat
 
         const graded: GradeResult = await res.json();
         setResult(graded);
+        recordFeature('challenge_graded');
 
         // On mastery, queue this concept for spaced review (keyed to demonstrated learning).
         if (graded.passed) {

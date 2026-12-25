@@ -15,6 +15,7 @@ import { WhiteboardProvider } from '@/contexts/WhiteboardContext';
 import Script from 'next/script';
 import { cookies } from 'next/headers';
 import Analytics from '@/components/Analytics';
+import { UsageTracker } from '@/components/usage/UsageTracker';
 import ConditionalLayout from '@/components/ConditionalLayout';
 import { LiveTour } from '@/components/admin/live-tour';
 import { SITE_URL } from '@/lib/site-config';
@@ -126,6 +127,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         
         {/* Google Analytics tracking */}
         <Analytics />
+        <UsageTracker />
         
         {/* Skip links for screen readers and keyboard users */}
         <SkipLinks />

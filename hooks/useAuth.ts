@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { User, onAuthStateChanged } from 'firebase/auth';
-import { auth, signOutAndReturnToAnonymous, signInWithGoogle, createOrUpdateUserDocument, getUserDocument, UserDocument } from '@/lib/firebase';
+import { auth, signOutAndReturnToAnonymous, signInWithGoogle, createOrUpdateUserDocument, getUserDocument, markActiveToday, UserDocument } from '@/lib/firebase';
 
 interface AuthState {
   user: User | null;
@@ -62,6 +62,8 @@ export function useAuth() {
         isAnonymous: user.isAnonymous,
         isAdmin: userDoc?.isAdmin || false,
       });
+
+      void markActiveToday(user);
 
       // Track if user was ever authenticated (not anonymous)
       if (!user.isAnonymous) {
