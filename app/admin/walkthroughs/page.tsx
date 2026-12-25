@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
-import AdminPageLayout from '@/components/admin/AdminPageLayout';
+import { PageTitle } from '@/components/admin/Stat';
 import { FeatureGuides } from '@/components/admin/feature-guides';
 import { WalkthroughLibrary } from '@/components/admin/walkthrough-library';
 import { useAuth } from '@/hooks/useAuth';
@@ -27,9 +27,10 @@ export default function AdminWalkthroughsPage() {
   }
 
   return (
-    <AdminPageLayout title="Walkthroughs">
+    <>
+      <PageTitle title="Walkthroughs" sub="Tours, films and feature guides." />
       <WalkthroughLibrary getToken={() => freshToken(user)} />
       <FeatureGuides />
-    </AdminPageLayout>
+    </>
   );
 }

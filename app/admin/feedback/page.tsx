@@ -1,9 +1,8 @@
 'use client';
 
 import { useCallback, useState, useEffect } from 'react';
-import Link from 'next/link';
 import Image from 'next/image';
-import { ExternalLink, CheckCircle, Clock, User, Trash2, ChevronLeft } from 'lucide-react';
+import { ExternalLink, CheckCircle, Clock, User, Trash2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { getFeedback, updateFeedbackStatus, FirebaseFeedback } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
@@ -20,7 +19,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import FirestoreMiddleware from '@/lib/firestore-middleware';
-import AdminNav from '@/components/admin/AdminNav';
+import { kindName, n, useAdminDrill, useAdminRecords, WithRecords } from '@/components/admin/admin-drill';
+import { PageTitle, Stat, Stats } from '@/components/admin/Stat';
+import { useToast } from '@/components/ui/toast';
 
 export default function AdminFeedbackPage() {
   const [feedback, setFeedback] = useState<FirebaseFeedback[]>([]);
@@ -36,6 +37,10 @@ export default function AdminFeedbackPage() {
   const [resolutionNotes, setResolutionNotes] = useState('');
   const { user, isAuthenticated, isAdmin } = useAuth();
   const router = useRouter();
+  const drill = useAdminDrill();
+  const { loaded, change } = useAdminRecords();
+  const { addToast } = useToast();
+  const failed = (title: string) => addToast({ title, description: 'Please try again.', variant: 'destructive' });
 
   // Get a working image URL (same logic as UserMenu)
   const getWorkingImageUrl = (photoURL: string) => {
@@ -103,8 +108,10 @@ export default function AdminFeedbackPage() {
             ? { ...item, resolved: false }
             : item
         ));
+        change((r) => ({ ...r, feedback: r.feedback.map((f) => (f.id === feedbackId ? { ...f, resolved: false } : f)) }));
       } catch (error) {
         console.error('Failed to update feedback:', error);
+        failed('The feedback was not reopened');
       }
     }
     // If marking as resolved, we'll handle this in handleResolve after dialog
@@ -127,12 +134,13 @@ export default function AdminFeedbackPage() {
           : item
       ));
 
+      change((r) => ({ ...r, feedback: r.feedback.map((f) => (f.id === feedbackToResolve.id ? { ...f, resolved: true, adminNotes: resolutionNotes } : f)) }));
       setResolveDialogOpen(false);
       setFeedbackToResolve(null);
       setResolutionNotes('');
     } catch (error) {
       console.error('Failed to resolve feedback:', error);
-      alert('Failed to resolve feedback. Please try again.');
+      failed('The feedback was not resolved');
     }
   };
 
@@ -147,12 +155,12 @@ export default function AdminFeedbackPage() {
     try {
       await FirestoreMiddleware.deleteDocument('feedback', feedbackToDelete);
       setFeedback(prev => prev.filter(item => item.id !== feedbackToDelete));
+      change((r) => ({ ...r, feedback: r.feedback.filter((f) => f.id !== feedbackToDelete) }));
       setDeleteDialogOpen(false);
       setFeedbackToDelete(null);
     } catch (error) {
       console.error('Failed to delete feedback:', error);
-      // You could show a toast here instead of alert
-      alert('Failed to delete feedback. Please try again.');
+      failed('The feedback was not deleted');
     }
   };
 
@@ -194,26 +202,26 @@ export default function AdminFeedbackPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <AdminNav />
-      <div className="max-w-6xl mx-auto p-6">
-        {/* Back button */}
-        <div className="mb-6">
-          <Link
-            href="/admin"
-            className="inline-flex items-center text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors"
-          >
-            <ChevronLeft className="w-4 h-4 mr-1" />
-            Back to Dashboard
-          </Link>
-        </div>
+    <div>
+      <div>
+        <PageTitle title="Feedback" sub="What people reported and asked for. Resolving one emails the person who sent it." />
+        <WithRecords>
+          {(r) => {
+            const open = r.feedback.filter((f) => !f.resolved).length;
+            const count = (kind: string) => r.feedback.filter((f) => f.category === kind).length;
+            return (
+              <Stats>
+                <Stat label="Open" value={n(open)} sub="waiting for an answer" onOpen={() => drill.feedback('Open feedback', (f) => !f.resolved)} />
+                <Stat label="All feedback" value={n(r.feedback.length)} sub={`${n(r.feedback.length - open)} resolved`} onOpen={() => drill.feedback()} />
+                <Stat label="Bug reports" value={n(count('bug'))} onOpen={() => drill.feedback('Bug reports', (f) => f.category === 'bug')} />
+                <Stat label="Feature requests" value={n(count('feature'))} onOpen={() => drill.feedback('Feature requests', (f) => f.category === 'feature')} />
+              </Stats>
+            );
+          }}
+        </WithRecords>
 
         <div className="bg-card rounded-lg shadow-sm border border-border">
-          <div className="p-6 border-b border-border">
-            <h1 className="text-2xl font-bold text-foreground mb-4">
-              User Feedback Dashboard
-            </h1>
-            
+          <div className="border-b border-border p-4 sm:p-6">
             {/* Filters */}
             <div className="flex flex-wrap gap-6">
               <div className="space-y-2">
@@ -249,18 +257,18 @@ export default function AdminFeedbackPage() {
             </div>
           </div>
 
-          <div className="p-6">
+          <div className="p-4 sm:p-6">
             <div className="space-y-4">
               {filteredFeedback.map((item) => (
                 <div
                   key={item.id}
-                  className={`p-6 rounded-lg border ${
+                  className={`rounded-lg border p-4 sm:p-6 ${
                     item.resolved
                       ? 'bg-green-50 dark:bg-green-900/10 border-green-200 dark:border-green-800'
                       : 'bg-card border-border'
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-4 mb-3">
+                  <div className="mb-3 flex flex-wrap items-start justify-between gap-4">
                     <div className="flex items-center gap-3">
                       {item.userPhotoURL ? (
                         <Image
@@ -285,25 +293,29 @@ export default function AdminFeedbackPage() {
                         <User className="w-4 h-4 text-muted-foreground" />
                       </div>
                       <div>
-                        <p className="font-medium text-foreground">
-                          {item.userName || 'Anonymous User'}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
+                        {(() => {
+                          const sender = loaded?.users.find((u) => u.uid === item.userId);
+                          const name = item.userName || 'Guest';
+                          return sender
+                            ? <button type="button" onClick={() => drill.person(sender)} className="rounded text-left font-medium text-foreground hover:underline">{name}</button>
+                            : <p className="font-medium text-foreground">{name}</p>;
+                        })()}
+                        <p className="break-all text-sm text-muted-foreground">
                           {item.userEmail || 'No email'}
                         </p>
                       </div>
                     </div>
                     
-                    <div className="flex items-center gap-2">
-                      <span className={`px-2 py-1 text-xs rounded-full ${{
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button type="button" title="All of this kind" onClick={() => drill.feedback(kindName(item.category), (f) => f.category === item.category)} className={`rounded-full px-2 py-1 text-xs hover:underline ${{
                         'general': 'bg-blue-100 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300',
                         'bug': 'bg-red-100 dark:bg-red-900/20 text-red-700 dark:text-red-300',
                         'feature': 'bg-purple-100 dark:bg-purple-900/20 text-purple-700 dark:text-purple-300',
                         'content': 'bg-orange-100 dark:bg-orange-900/20 text-orange-700 dark:text-orange-300',
                         'ui': 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300',
                       }[item.category]}`}>
-                        {item.category}
-                      </span>
+                        {kindName(item.category)}
+                      </button>
 
                       <Button
                         onClick={() => {
@@ -336,6 +348,7 @@ export default function AdminFeedbackPage() {
                         size="sm"
                         className="w-7 h-7 p-0 text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
                         title="Delete feedback"
+                        aria-label="Delete feedback"
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
@@ -372,7 +385,7 @@ export default function AdminFeedbackPage() {
                         ? 'bg-orange-100 dark:bg-orange-900/20 text-orange-700 dark:text-orange-300' 
                         : 'bg-green-100 dark:bg-green-900/20 text-green-700 dark:text-green-300'
                     }`}>
-                      {item.isAnonymous ? 'Anonymous' : 'Authenticated'}
+                      {item.isAnonymous ? 'Guest' : 'Member'}
                     </span>
                   </div>
                 </div>
@@ -438,7 +451,7 @@ export default function AdminFeedbackPage() {
                     className="w-full min-h-[120px] p-3 rounded-md border border-input bg-background text-sm resize-y focus:outline-none focus:ring-2 focus:ring-ring"
                   />
                   <p className="text-xs text-muted-foreground">
-                    💡 The user will receive an email with your notes. BCC will be sent to system-designer@googlegroups.com
+                    The user will receive an email with your notes. BCC will be sent to system-designer@googlegroups.com
                   </p>
                 </div>
               </div>

@@ -12,15 +12,14 @@ import { getUserConversationHistory, getUserActiveConversations, AIConversationH
 import { getBaseUrl } from '@/lib/env-utils';
 import {
   User,
-  TrendingUp,
   BookOpen,
-  Award,
   Calendar,
   Clock,
   Highlighter,
   StickyNote,
   MessageSquare,
   ChevronLeft,
+  ChevronRight,
   Loader2,
   AlertCircle,
   CheckCircle,
@@ -28,7 +27,6 @@ import {
   Target,
   Activity,
   FileText,
-  Zap,
   ExternalLink,
   Sparkles,
   Trash2,
@@ -48,9 +46,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import AdminNav from '@/components/admin/AdminNav';
+import { useDetails } from '@/components/admin-kit/admin-kit';
+import { n, useAdminDrill, useAdminRecords } from '@/components/admin/admin-drill';
+import { useToast } from '@/components/ui/toast';
+import { CARD, Stat, Stats } from '@/components/admin/Stat';
+import { averageScore, toProgress, toUser } from '@/lib/admin-records';
 import UserLevelDisplay from '@/components/admin/UserLevelDisplay';
-import { ACHIEVEMENTS } from '@/lib/gamification';
 
 interface PageProps {
   params: Promise<{ userId: string }>;
@@ -64,45 +65,16 @@ export default function UserDetailPage(props: PageProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [imageError, setImageError] = useState(false);
-  const [showAchievementsModal, setShowAchievementsModal] = useState(false);
-  const [showAllAchievements, setShowAllAchievements] = useState(false);
+  const drill = useAdminDrill();
+  const { open } = useDetails();
+  const { addToast } = useToast();
+  const { change } = useAdminRecords();
   const [conversations, setConversations] = useState<(AIConversation | AIConversationHistory)[]>([]);
   const [conversationsLoading, setConversationsLoading] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'learning' | 'activity' | 'conversations' | 'admin'>('overview');
   const [copiedUserId, setCopiedUserId] = useState(false);
-
-  // Helper function to get achievement details
-  const getAchievementDetails = (achievementId: string) => {
-    return ACHIEVEMENTS.find(a => a.id === achievementId);
-  };
-
-  // Get achievement rarity color
-  const getRarityColor = (rarity: string) => {
-    const colors = {
-      common: 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300',
-      rare: 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300',
-      epic: 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300',
-      legendary: 'bg-gradient-to-r from-yellow-100 to-amber-100 dark:from-yellow-900/30 dark:to-amber-900/30 text-amber-800 dark:text-amber-200'
-    };
-    return colors[rarity as keyof typeof colors] || colors.common;
-  };
-
-  // Get achievement type label
-  const getAchievementTypeLabel = (type: string) => {
-    const labels: Record<string, string> = {
-      'learning_streak': 'Streak',
-      'lesson_completion': 'Progress',
-      'quiz_mastery': 'Quiz',
-      'content_explorer': 'Explorer',
-      'community_contributor': 'Community',
-      'milestone_achiever': 'Milestone',
-      'time_dedication': 'Time',
-      'learning_plan': 'Learning Plan'
-    };
-    return labels[type] || 'Achievement';
-  };
 
   // Check if lesson exists in content registry
   const lessonExists = (lessonSlug: string) => {
@@ -303,12 +275,13 @@ export default function UserDetailPage(props: PageProps) {
       // would need to be deleted via a backend Cloud Function for proper cleanup
       // For now, we only delete the main user document
 
+      change((r) => ({ ...r, users: r.users.filter((u) => u.uid !== params.userId) }));
       // Redirect back to users list
       router.push('/admin/users' as any);
     } catch (error: any) {
       console.error('Failed to delete user:', error);
       const errorMessage = error.message || 'Failed to delete user. You may not have permission to perform this action.';
-      alert(errorMessage);
+      addToast({ title: 'The user was not deleted', description: errorMessage, variant: 'destructive' });
       setIsDeleting(false);
       setShowDeleteDialog(false);
     }
@@ -369,6 +342,11 @@ export default function UserDetailPage(props: PageProps) {
     console.log('First plan topics:', (learningPlans[0] as any).topics);
   }
 
+  // The same shapes the rest of the admin counts, so every number here opens the shared details.
+  const subject = toUser({ ...(profile as any), id: params.userId });
+  const learned = progress ? toProgress({ ...(progress as any), id: params.userId }) : { lessons: [], quizzes: [] };
+  const done = learned.lessons.filter((lesson) => lesson.completed);
+
   const formatDate = (timestamp: any): string => {
     if (!timestamp) return 'Never';
     const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
@@ -382,9 +360,8 @@ export default function UserDetailPage(props: PageProps) {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950">
-      <AdminNav />
-      <div className="max-w-7xl mx-auto px-4 py-8">
+    <div>
+      <div>
         {/* Back button */}
         <div className="mb-6">
           <Link
@@ -392,41 +369,41 @@ export default function UserDetailPage(props: PageProps) {
             className="inline-flex items-center text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors"
           >
             <ChevronLeft className="w-4 h-4 mr-1" />
-            Back to Users
+            All users
           </Link>
         </div>
 
         {/* Header */}
         <div className="mb-8">
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex min-w-0 items-start gap-4">
               {profile.photoURL && !imageError ? (
                 <Image
                   src={getWorkingImageUrl(profile.photoURL)}
                   alt={profile.displayName || 'User'}
                   width={64}
                   height={64}
-                  className="w-16 h-16 rounded-full object-cover"
+                  className="h-16 w-16 shrink-0 rounded-full object-cover"
                   referrerPolicy="no-referrer"
                   onError={() => setImageError(true)}
                 />
               ) : (
-                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
+                <div className="h-16 w-16 shrink-0 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
                   <User className="w-8 h-8 text-white" />
                 </div>
               )}
 
-              <div>
-                <h1 className="text-3xl font-bold flex items-center gap-2">
+              <div className="min-w-0">
+                <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold sm:text-3xl">
                   {profile.displayName || 'Anonymous User'}
                   {profile.isAdmin && (
                     <Badge className="bg-purple-100 text-purple-700">Admin</Badge>
                   )}
                 </h1>
-                <p className="text-neutral-600 dark:text-neutral-400">
+                <p className="break-all text-neutral-600 dark:text-neutral-400">
                   {profile.email || 'No email'}
                 </p>
-                <div className="flex items-center gap-4 mt-2 text-sm">
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                   <span className="flex items-center gap-1 text-neutral-500">
                     <Calendar className="w-3 h-3" />
                     Joined {formatDate(profile.createdAt)}
@@ -436,9 +413,9 @@ export default function UserDetailPage(props: PageProps) {
                     Last active {formatDate(profile.lastLoginAt)}
                   </span>
                 </div>
-                <div className="flex items-center gap-2 mt-3">
+                <div className="mt-3 flex flex-wrap items-center gap-2">
                   <span className="text-xs text-neutral-500">User ID:</span>
-                  <code className="text-xs bg-neutral-100 dark:bg-neutral-800 px-2 py-1 rounded font-mono text-neutral-700 dark:text-neutral-300">
+                  <code className="break-all text-xs bg-neutral-100 dark:bg-neutral-800 px-2 py-1 rounded font-mono text-neutral-700 dark:text-neutral-300">
                     {params.userId}
                   </code>
                   <button
@@ -461,7 +438,7 @@ export default function UserDetailPage(props: PageProps) {
               </div>
             </div>
 
-            <div className="flex flex-col gap-2">
+            <div className="shrink-0">
               <Button
                 variant="destructive"
                 size="sm"
@@ -474,6 +451,13 @@ export default function UserDetailPage(props: PageProps) {
             </div>
           </div>
         </div>
+
+        <Stats>
+          <Stat label="Lessons finished" value={n(done.length)} onOpen={() => drill.lessonList(subject.name, done)} />
+          <Stat label="Quizzes" value={n(learned.quizzes.length)} sub={learned.quizzes.length ? `${averageScore(learned.quizzes)}% average` : 'none yet'} onOpen={() => drill.quizList(subject.name, 'Quizzes', learned.quizzes)} />
+          <Stat label="Level" value={n(subject.level)} sub={`${n(subject.xp)} XP`} onOpen={() => drill.level(subject)} />
+          <Stat label="Whiteboards" value={n(subject.boards.length)} onOpen={() => drill.boardList(subject.name, subject.boards)} />
+        </Stats>
 
         {/* Tab Navigation */}
         <div className="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 mb-6">
@@ -566,155 +550,29 @@ export default function UserDetailPage(props: PageProps) {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Left Column - Stats */}
           <div className="space-y-6">
-            {/* Gamification Stats */}
-            {profile.stats ? (
-              <div className="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-6">
-                <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                  <Zap className="w-5 h-5 text-yellow-500" />
-                  Gamification
-                </h2>
-
-                {/* Level Display Component */}
-                <div className="mb-4">
-                  <UserLevelDisplay
-                    level={profile.stats.level || 0}
-                    currentXP={(profile.stats.totalXP || 0) % 1000}
-                    requiredXP={1000}
-                    variant="full"
-                  />
-                </div>
-
-                <div className="space-y-4 pt-4 border-t">
-                  <div className="flex justify-between">
-                    <span className="text-neutral-600 dark:text-neutral-400">Total XP</span>
-                    <span className="font-bold">{profile.stats.totalXP || 0}</span>
-                  </div>
-
-                  <div className="flex justify-between">
-                    <span className="text-neutral-600 dark:text-neutral-400">Current Streak</span>
-                    <span className="font-bold flex items-center gap-1">
-                      {profile.stats.currentStreak || 0}
-                      <span className="text-xs">🔥</span>
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between">
-                    <span className="text-neutral-600 dark:text-neutral-400">Longest Streak</span>
-                    <span className="font-bold">{profile.stats.longestStreak || 0} days</span>
-                  </div>
-
-                  <div className="pt-4 border-t">
-                    <div className="flex justify-between mb-3">
-                      <span className="text-neutral-600 dark:text-neutral-400">Achievements</span>
-                      <span className="font-bold">{profile.stats.unlockedAchievements?.length || 0}</span>
-                    </div>
-
-                    <div className="space-y-2">
-                      {profile.stats.unlockedAchievements?.length > 0 ? (
-                        profile.stats.unlockedAchievements.slice(0, 3).map(unlockedAchievement => {
-                          const achievement = getAchievementDetails(unlockedAchievement.achievementId);
-                          if (!achievement) {
-                            return (
-                              <div key={unlockedAchievement.achievementId} className="text-sm text-neutral-500 italic">
-                                {unlockedAchievement.achievementId}
-                              </div>
-                            );
-                          }
-                          return (
-                            <div
-                              key={achievement.id}
-                              className={`p-2 rounded-lg ${getRarityColor(achievement.rarity)} transition-all hover:scale-[1.02]`}
-                            >
-                              <div className="flex items-start gap-2">
-                                <span className="text-xl" role="img" aria-label={achievement.title}>
-                                  {achievement.icon}
-                                </span>
-                                <div className="flex-1 min-w-0">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <p className="font-semibold text-sm truncate">
-                                      {achievement.title}
-                                    </p>
-                                    <Badge
-                                      variant="outline"
-                                      className="text-[10px] px-1.5 py-0 h-4 capitalize"
-                                    >
-                                      {achievement.rarity}
-                                    </Badge>
-                                  </div>
-                                  <p className="text-xs opacity-90 mt-0.5">
-                                    {achievement.description}
-                                  </p>
-                                  <div className="flex items-center justify-between mt-1">
-                                    <span className="text-[10px] opacity-75">
-                                      {getAchievementTypeLabel(achievement.type)}
-                                    </span>
-                                    {achievement.reward?.xp && (
-                                      <span className="text-[10px] font-medium">
-                                        +{achievement.reward.xp} XP
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })
-                      ) : (
-                        <p className="text-sm text-neutral-500 italic">No achievements yet</p>
-                      )}
-                    </div>
-
-                    {profile.stats.unlockedAchievements?.length > 3 && (
-                      <button
-                        className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline mt-2 w-full text-center"
-                        onClick={() => setShowAchievementsModal(true)}
-                      >
-                        View {profile.stats.unlockedAchievements.length - 3} more achievements →
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-6">
-                <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                  <Zap className="w-5 h-5 text-yellow-500" />
-                  Gamification
-                </h2>
-                <p className="text-sm text-neutral-500 italic">No gamification data yet</p>
-              </div>
-            )}
-
-            {/* Learning Stats */}
-            <div className="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-6">
-              <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                <TrendingUp className="w-5 h-5 text-green-500" />
-                Learning Stats
-              </h2>
-
-              <div className="space-y-3">
-                <div className="flex justify-between">
-                  <span className="text-neutral-600 dark:text-neutral-400">Lessons Completed</span>
-                  <span className="font-bold">{profile.stats?.totalLessonsCompleted || 0}</span>
-                </div>
-
-                <div className="flex justify-between">
-                  <span className="text-neutral-600 dark:text-neutral-400">Quizzes Taken</span>
-                  <span className="font-bold">{profile.stats?.totalQuizzesTaken || 0}</span>
-                </div>
-
-                <div className="flex justify-between">
-                  <span className="text-neutral-600 dark:text-neutral-400">Average Quiz Score</span>
-                  <span className="font-bold">{Math.round(profile.stats?.averageQuizScore || 0)}%</span>
-                </div>
-
-                <div className="flex justify-between">
-                  <span className="text-neutral-600 dark:text-neutral-400">Time Spent</span>
-                  <span className="font-bold">
-                    {Math.round((profile.stats?.totalTimeSpentMinutes || 0) / 60)}h
-                  </span>
-                </div>
-              </div>
+            {/* What they earned and did; each line opens its details. */}
+            <div className={CARD}>
+              <h2 className="mb-4 text-lg font-semibold">Progress</h2>
+              <UserLevelDisplay level={subject.level} currentXP={subject.xp % 1000} requiredXP={1000} variant="full" />
+              <ul className="-mx-2 mt-4 border-t border-neutral-200 pt-2 dark:border-neutral-800">
+                {[
+                  { label: 'Total XP', value: n(subject.xp), onOpen: () => drill.level(subject) },
+                  { label: 'Days in a row', value: `${n(subject.streak)}, longest ${n(subject.longestStreak)}`, onOpen: drill.streaks },
+                  { label: 'Achievements', value: n(subject.achievements.length), onOpen: () => drill.achievements(subject) },
+                  { label: 'Lessons finished', value: n(done.length), onOpen: () => drill.lessonList(subject.name, done) },
+                  { label: 'Quizzes', value: n(learned.quizzes.length), onOpen: () => drill.quizList(subject.name, 'Quizzes', learned.quizzes) },
+                  { label: 'Average quiz score', value: `${averageScore(learned.quizzes)}%`, onOpen: () => drill.quizList(subject.name, 'Quizzes', learned.quizzes) },
+                  { label: 'Time spent', value: `${n(Math.round(subject.minutes / 60))} h`, onOpen: () => drill.level(subject) },
+                  { label: 'Devices', value: n(subject.devices.length), onOpen: () => drill.deviceList(subject) },
+                ].map((line) => (
+                  <li key={line.label}>
+                    <button type="button" onClick={line.onOpen} className="flex min-h-[44px] w-full items-center justify-between gap-4 rounded-lg px-2 text-left hover:bg-neutral-50 dark:hover:bg-neutral-800/50">
+                      <span className="text-neutral-600 dark:text-neutral-400">{line.label}</span>
+                      <span className="flex items-center gap-1 font-bold tabular-nums">{line.value}<ChevronRight className="h-4 w-4 font-normal text-neutral-500" aria-hidden /></span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
 
             {/* Devices & Location */}
@@ -739,9 +597,9 @@ export default function UserDetailPage(props: PageProps) {
                             {device.browser || 'Unknown'} • {device.os || 'Unknown'}
                           </span>
                         </div>
-                        <Badge variant="outline" className="text-xs">
+                        <button type="button" onClick={() => drill.deviceFacts(subject, subject.devices[idx])} className="min-h-[32px] rounded border border-neutral-200 px-2 text-xs font-medium hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800">
                           {device.loginCount || 0} logins
-                        </Badge>
+                        </button>
                       </div>
                       <div className="text-xs text-neutral-500 space-y-1">
                         <div>Device: {device.device || 'Unknown'}</div>
@@ -830,9 +688,9 @@ export default function UserDetailPage(props: PageProps) {
                       <div key={idx} className="text-sm py-2 border-b last:border-0">
                         <div className="flex items-center gap-2">
                           <CheckCircle className="w-3 h-3 text-green-500 flex-shrink-0" />
-                          <span className="text-neutral-700 dark:text-neutral-300">
+                          <button type="button" onClick={() => drill.lesson(lesson.slug)} className="rounded text-left hover:underline">
                             {getLessonTitle(lesson.slug)}
-                          </span>
+                          </button>
                         </div>
                         <div className="text-xs text-neutral-500 ml-5 mt-1">
                           {formatDate(lesson.completedAt)}
@@ -900,11 +758,13 @@ export default function UserDetailPage(props: PageProps) {
                     {Object.entries((progress as any)?.progressBySection || {}).map(([section, sectionData]: [string, any]) => (
                       <div key={section} className="border border-neutral-200 dark:border-neutral-700 rounded-lg p-4">
                         <div className="flex items-center justify-between mb-3">
-                          <h3 className="font-medium capitalize text-sm">
-                            {section.replace('-', ' ')}
-                            <span className="text-neutral-500 font-normal ml-2">
-                              ({sectionData.completedCount}/{sectionData.totalCount})
-                            </span>
+                          <h3 className="text-sm font-medium">
+                            <button type="button" onClick={() => drill.lessonList(subject.name, done.filter((l) => l.section === section))} className="rounded text-left capitalize hover:underline">
+                              {section.replace('-', ' ')}
+                              <span className="ml-2 font-normal text-neutral-500">
+                                {sectionData.completedCount} of {sectionData.totalCount}
+                              </span>
+                            </button>
                           </h3>
                           <div className="flex items-center gap-2">
                             <span className="text-xs text-neutral-500">
@@ -959,9 +819,9 @@ export default function UserDetailPage(props: PageProps) {
                                   </div>
                                   <div className="flex items-center gap-2 text-xs text-neutral-500">
                                     {lesson.bestQuizScore && (
-                                      <span className="px-1.5 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded">
+                                      <button type="button" onClick={() => drill.quiz(lesson.slug)} className="rounded bg-blue-100 px-1.5 py-0.5 text-blue-700 hover:underline dark:bg-blue-900/30 dark:text-blue-300">
                                         Quiz: {lesson.bestQuizScore}%
-                                      </span>
+                                      </button>
                                     )}
                                     {lesson.completed && (
                                       <span>{formatDate(lesson.completedAt)}</span>
@@ -1294,9 +1154,29 @@ export default function UserDetailPage(props: PageProps) {
                           <Badge variant="outline" className="text-xs">
                             Session {'sessionNumber' in conv ? conv.sessionNumber : 1}
                           </Badge>
-                          <p className="text-xs text-neutral-500 mt-1">
+                          <button
+                            type="button"
+                            className="mt-1 rounded text-xs underline-offset-2 hover:underline"
+                            onClick={() => open({
+                              kicker: 'AI conversation',
+                              title: getConversationPageTitle(),
+                              value: n(conv.messages?.length || 0),
+                              sub: 'messages',
+                              link: { label: 'Open the page', href: conv.pageUrl },
+                              body: (
+                                <ul className="space-y-4">
+                                  {(conv.messages ?? []).map((msg, i) => (
+                                    <li key={i}>
+                                      <p className="text-xs font-semibold">{msg.role === 'user' ? subject.name : 'AI'}</p>
+                                      <p className="mt-1 whitespace-pre-wrap break-words text-sm">{msg.content}</p>
+                                    </li>
+                                  ))}
+                                </ul>
+                              ),
+                            })}
+                          >
                             {conv.messages?.length || 0} messages
-                          </p>
+                          </button>
                         </div>
                       </div>
 
@@ -1317,32 +1197,6 @@ export default function UserDetailPage(props: PageProps) {
                         </div>
                       )}
 
-                      {conv.messages && conv.messages.length > 0 && (
-                        <details className="mt-2">
-                          <summary className="text-xs text-indigo-600 dark:text-indigo-400 cursor-pointer hover:underline">
-                            View conversation
-                          </summary>
-                          <div className="mt-2 space-y-2 max-h-60 overflow-y-auto">
-                            {conv.messages.map((msg, msgIdx) => (
-                              <div
-                                key={msgIdx}
-                                className={`p-2 rounded text-xs ${
-                                  msg.role === 'user'
-                                    ? 'bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800'
-                                    : 'bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800'
-                                }`}
-                              >
-                                <p className="font-medium text-neutral-700 dark:text-neutral-300 mb-1">
-                                  {msg.role === 'user' ? 'User' : 'AI'}
-                                </p>
-                                <p className="text-neutral-600 dark:text-neutral-400 whitespace-pre-wrap">
-                                  {msg.content}
-                                </p>
-                              </div>
-                            ))}
-                          </div>
-                        </details>
-                      )}
                     </div>
                     );
                   })}
@@ -1417,265 +1271,6 @@ export default function UserDetailPage(props: PageProps) {
                 <Trash2 className="w-4 h-4" />
                 Delete User Account
               </Button>
-            </div>
-          </div>
-        )}
-
-        {/* Achievements Modal */}
-        {showAchievementsModal && (
-          <div className="fixed inset-0 bg-black/50 dark:bg-black/70 z-50 flex items-center justify-center p-4" onClick={() => setShowAchievementsModal(false)}>
-            <div
-              className="bg-white dark:bg-neutral-900 rounded-xl max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="p-6 border-b border-neutral-200 dark:border-neutral-800">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-2xl font-bold flex items-center gap-2">
-                    <Award className="w-6 h-6 text-yellow-500" />
-                    All Achievements
-                    <span className="text-sm font-normal text-neutral-500">
-                      ({profile.stats.unlockedAchievements?.length || 0} unlocked)
-                    </span>
-                  </h2>
-                  <button
-                    onClick={() => setShowAchievementsModal(false)}
-                    className="p-2 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors"
-                  >
-                    <XCircle className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex-1 overflow-y-auto p-6">
-                {/* Tab Navigation */}
-                <div className="flex gap-2 mb-6 border-b border-neutral-200 dark:border-neutral-800">
-                  <button
-                    className={`px-4 py-2 font-medium transition-colors border-b-2 ${
-                      !showAllAchievements
-                        ? 'text-indigo-600 dark:text-indigo-400 border-indigo-600 dark:border-indigo-400'
-                        : 'text-neutral-500 border-transparent hover:text-neutral-700 dark:hover:text-neutral-300'
-                    }`}
-                    onClick={() => setShowAllAchievements(false)}
-                  >
-                    Unlocked ({profile.stats.unlockedAchievements?.length || 0})
-                  </button>
-                  <button
-                    className={`px-4 py-2 font-medium transition-colors border-b-2 ${
-                      showAllAchievements
-                        ? 'text-indigo-600 dark:text-indigo-400 border-indigo-600 dark:border-indigo-400'
-                        : 'text-neutral-500 border-transparent hover:text-neutral-700 dark:hover:text-neutral-300'
-                    }`}
-                    onClick={() => setShowAllAchievements(true)}
-                  >
-                    All Achievements ({ACHIEVEMENTS.length})
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {!showAllAchievements ? (
-                    // Show only unlocked achievements
-                    profile.stats.unlockedAchievements?.map(unlockedAchievement => {
-                    const achievement = getAchievementDetails(unlockedAchievement.achievementId);
-                    if (!achievement) {
-                      return (
-                        <div key={unlockedAchievement.achievementId} className="p-3 bg-neutral-100 dark:bg-neutral-800 rounded-lg">
-                          <p className="text-sm text-neutral-500 italic">
-                            Unknown: {unlockedAchievement.achievementId}
-                          </p>
-                        </div>
-                      );
-                    }
-                    return (
-                      <div
-                        key={achievement.id}
-                        className={`p-3 rounded-lg ${getRarityColor(achievement.rarity)} transition-all hover:scale-[1.02]`}
-                      >
-                        <div className="flex items-start gap-3">
-                          <span className="text-2xl" role="img" aria-label={achievement.title}>
-                            {achievement.icon}
-                          </span>
-                          <div className="flex-1">
-                            <div className="flex items-start justify-between gap-2 mb-1">
-                              <div>
-                                <p className="font-semibold">
-                                  {achievement.title}
-                                </p>
-                                <p className="text-sm opacity-90 mt-0.5">
-                                  {achievement.description}
-                                </p>
-                              </div>
-                              <Badge
-                                variant="outline"
-                                className="text-xs px-2 py-0.5 capitalize shrink-0"
-                              >
-                                {achievement.rarity}
-                              </Badge>
-                            </div>
-                            <div className="flex items-center justify-between mt-2">
-                              <span className="text-xs opacity-75">
-                                {getAchievementTypeLabel(achievement.type)}
-                              </span>
-                              <div className="flex items-center gap-3 text-xs">
-                                {achievement.reward?.xp && (
-                                  <span className="font-medium">
-                                    +{achievement.reward.xp} XP
-                                  </span>
-                                )}
-                                <span className="opacity-75">
-                                  {formatDate(unlockedAchievement.unlockedAt)}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })
-                  ) : (
-                    // Show all achievements with progress
-                    ACHIEVEMENTS.map(achievement => {
-                      const isUnlocked = profile.stats.unlockedAchievements?.some(
-                        ua => ua.achievementId === achievement.id
-                      );
-                      const unlockedData = profile.stats.unlockedAchievements?.find(
-                        ua => ua.achievementId === achievement.id
-                      );
-
-                      // Calculate progress based on achievement type
-                      let progress = 0;
-                      let currentValue = 0;
-
-                      if (achievement.criteria.metric === 'lessons_completed') {
-                        currentValue = profile.stats?.totalLessonsCompleted || 0;
-                        progress = Math.min(100, (currentValue / achievement.criteria.threshold) * 100);
-                      } else if (achievement.criteria.metric === 'streak_days') {
-                        currentValue = profile.stats?.longestStreak || 0;
-                        progress = Math.min(100, (currentValue / achievement.criteria.threshold) * 100);
-                      } else if (achievement.criteria.metric === 'total_time_minutes') {
-                        currentValue = profile.stats?.totalTimeSpentMinutes || 0;
-                        progress = Math.min(100, (currentValue / achievement.criteria.threshold) * 100);
-                      } else if (achievement.criteria.metric === 'perfect_quiz_count') {
-                        currentValue = profile.stats?.totalQuizzesTaken || 0; // Approximate
-                        progress = isUnlocked ? 100 : Math.min(90, (currentValue / achievement.criteria.threshold) * 100);
-                      }
-
-                      return (
-                        <div
-                          key={achievement.id}
-                          className={`p-3 rounded-lg transition-all ${
-                            isUnlocked
-                              ? getRarityColor(achievement.rarity) + ' hover:scale-[1.02]'
-                              : 'bg-neutral-100 dark:bg-neutral-800 opacity-60'
-                          }`}
-                        >
-                          <div className="flex items-start gap-3">
-                            <span className={`text-2xl ${!isUnlocked && 'grayscale'}`} role="img" aria-label={achievement.title}>
-                              {achievement.icon}
-                            </span>
-                            <div className="flex-1">
-                              <div className="flex items-start justify-between gap-2 mb-1">
-                                <div>
-                                  <p className={`font-semibold ${!isUnlocked && 'text-neutral-500'}`}>
-                                    {achievement.title}
-                                  </p>
-                                  <p className={`text-sm ${isUnlocked ? 'opacity-90' : 'text-neutral-500'} mt-0.5`}>
-                                    {achievement.description}
-                                  </p>
-                                </div>
-                                <Badge
-                                  variant="outline"
-                                  className={`text-xs px-2 py-0.5 capitalize shrink-0 ${
-                                    !isUnlocked && 'opacity-50'
-                                  }`}
-                                >
-                                  {achievement.rarity}
-                                </Badge>
-                              </div>
-
-                              {/* Progress bar for locked achievements */}
-                              {!isUnlocked && progress > 0 && (
-                                <div className="mt-2">
-                                  <div className="flex justify-between text-xs text-neutral-500 mb-1">
-                                    <span>Progress</span>
-                                    <span>
-                                      {currentValue} / {achievement.criteria.threshold}
-                                    </span>
-                                  </div>
-                                  <div className="w-full bg-neutral-200 dark:bg-neutral-700 rounded-full h-1.5">
-                                    <div
-                                      className="bg-indigo-500 h-1.5 rounded-full transition-all"
-                                      style={{ width: `${progress}%` }}
-                                    />
-                                  </div>
-                                </div>
-                              )}
-
-                              <div className="flex items-center justify-between mt-2">
-                                <span className="text-xs opacity-75">
-                                  {getAchievementTypeLabel(achievement.type)}
-                                </span>
-                                <div className="flex items-center gap-3 text-xs">
-                                  {achievement.reward?.xp && (
-                                    <span className={`font-medium ${!isUnlocked && 'opacity-50'}`}>
-                                      +{achievement.reward.xp} XP
-                                    </span>
-                                  )}
-                                  {isUnlocked && unlockedData && (
-                                    <span className="opacity-75">
-                                      {formatDate(unlockedData.unlockedAt)}
-                                    </span>
-                                  )}
-                                  {!isUnlocked && (
-                                    <span className="text-neutral-500">Locked</span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-
-                {(!profile.stats.unlockedAchievements || profile.stats.unlockedAchievements.length === 0) && (
-                  <div className="text-center py-12">
-                    <Award className="w-16 h-16 text-neutral-300 dark:text-neutral-700 mx-auto mb-4" />
-                    <p className="text-neutral-500">No achievements unlocked yet</p>
-                  </div>
-                )}
-              </div>
-
-              <div className="p-6 border-t border-neutral-200 dark:border-neutral-800">
-                <div className="flex items-center justify-between text-sm">
-                  <div className="flex gap-4">
-                    <div className="flex items-center gap-1">
-                      <span className="w-3 h-3 rounded-full bg-gray-300 dark:bg-gray-600"></span>
-                      <span className="text-neutral-600 dark:text-neutral-400">Common</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="w-3 h-3 rounded-full bg-blue-400 dark:bg-blue-600"></span>
-                      <span className="text-neutral-600 dark:text-neutral-400">Rare</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="w-3 h-3 rounded-full bg-purple-400 dark:bg-purple-600"></span>
-                      <span className="text-neutral-600 dark:text-neutral-400">Epic</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="w-3 h-3 rounded-full bg-gradient-to-r from-yellow-400 to-amber-400"></span>
-                      <span className="text-neutral-600 dark:text-neutral-400">Legendary</span>
-                    </div>
-                  </div>
-                  <div className="text-neutral-500">
-                    Total XP from achievements: <span className="font-semibold">
-                      {profile.stats.unlockedAchievements?.reduce((total, ua) => {
-                        const achievement = getAchievementDetails(ua.achievementId);
-                        return total + (achievement?.reward?.xp || 0);
-                      }, 0) || 0}
-                    </span>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
         )}
