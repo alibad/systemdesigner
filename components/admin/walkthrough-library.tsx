@@ -9,11 +9,9 @@ import {
   type Tour,
   type Walkthroughs,
 } from '@/lib/walkthroughs/manifest';
+import { keepRenewing } from '@/lib/walkthroughs/renew';
 
 type Mode = 'film' | 'live';
-
-/** The file cookie lasts as long as a sign-in token, so ask again well before that. */
-const RENEW_MS = 4 * 60 * 1000;
 
 const LANGS: { value: Lang; label: string }[] = [
   { value: 'en', label: 'English' },
@@ -59,8 +57,7 @@ export function WalkthroughLibrary({ getToken }: { getToken: () => Promise<strin
       }
     };
     void load();
-    const timer = setInterval(load, RENEW_MS);
-    return () => clearInterval(timer);
+    return keepRenewing(load);
   }, []);
 
   const tour = data?.tours.find((entry) => entry.tour === picked) ?? data?.tours[0];

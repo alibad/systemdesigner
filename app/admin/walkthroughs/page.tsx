@@ -7,6 +7,7 @@ import AdminPageLayout from '@/components/admin/AdminPageLayout';
 import { FeatureGuides } from '@/components/admin/feature-guides';
 import { WalkthroughLibrary } from '@/components/admin/walkthrough-library';
 import { useAuth } from '@/hooks/useAuth';
+import { freshToken } from '@/lib/walkthroughs/renew';
 
 export default function AdminWalkthroughsPage() {
   const router = useRouter();
@@ -27,7 +28,7 @@ export default function AdminWalkthroughsPage() {
 
   return (
     <AdminPageLayout title="Walkthroughs">
-      <WalkthroughLibrary getToken={() => user.getIdToken()} />
+      <WalkthroughLibrary getToken={() => freshToken(user)} />
       <FeatureGuides />
     </AdminPageLayout>
   );
