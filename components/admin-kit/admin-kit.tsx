@@ -129,7 +129,8 @@ export function DetailProvider({ children }: { children: ReactNode }) {
       cut(Number((e.state as Record<string, unknown> | null)?.[DEPTH]) || 0);
       const then = after.current;
       after.current = null;
-      then?.();
+      // Next task: an app's router answers this same event, and would drop a move to another page started here.
+      if (then) setTimeout(then);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -421,6 +422,33 @@ export function AdminMenu(props: AdminMenuProps) {
   </>;
 }
 
+/** For an app that already has its own bar across the top: a search button for that bar, and on a phone a button that opens every page. */
+export function BarMenu({ areas, active, find, onSelect, brand = "Menu" }: Pick<AdminMenuProps, "areas" | "active" | "find" | "onSelect"> & { brand?: string }) {
+  const [searching, setSearching] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSheet(false); setSearching((v) => !v); }
+    };
+    const onAsk = () => setSearching(true);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener(SEARCH_EVENT, onAsk);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener(SEARCH_EVENT, onAsk); };
+  }, []);
+  const choose = (item: MenuItem) => { setSheet(false); setSearching(false); if (!item.href) onSelect?.(item.key); };
+  return <>
+    <div className="adm-bar-menu">
+      <button type="button" className="adm-bar-search" onClick={() => setSearching(true)} aria-label="Search" title="Search (Ctrl K)"><Svg d={ICON.search} size={17} /><kbd>Ctrl K</kbd></button>
+      <button type="button" className="adm-bar-open" aria-haspopup="dialog" onClick={() => setSheet(true)}><Svg d={ICON.menu} size={18} /><span>Menu</span></button>
+    </div>
+    {sheet && <Sheet title={brand} onClose={() => setSheet(false)} onSearch={() => { setSheet(false); setSearching(true); }}>
+      {areas.flatMap((area) => area.groups.map((g, i) => <div key={`${area.key}-${i}`} className="adm-menu-group">{g.label && <p>{g.label}</p>}
+        {g.items.map((item) => <MenuLink key={item.key} item={item} active={item.key === active} hints onChoose={() => choose(item)} />)}</div>))}
+    </Sheet>}
+    {searching && <SearchBox areas={areas} find={find} onChoose={choose} onClose={() => setSearching(false)} />}
+  </>;
+}
+
 function MenuLink({ item, active, hints = false, bar = false, onChoose }: { item: MenuItem; active: boolean; hints?: boolean; bar?: boolean; onChoose: () => void }) {
   const count = item.count ? (item.count > 999 ? `${Math.floor(item.count / 1000)}k` : String(item.count)) : "";
   const body = bar
@@ -488,7 +516,7 @@ function SearchBox({ areas, find, onChoose, onClose }: { areas: MenuArea[]; find
     </button>
   );
   const stop = (e: ReactMouseEvent) => { if (e.target === e.currentTarget) onClose(); };
-  return createPortal(<div className="adm-layer adm-search-layer" onMouseDown={stop}>
+  return createPortal(<div className="adm-layer adm-search-layer" role="presentation" onMouseDown={stop}>
     <div ref={ref} className="adm-search" role="dialog" aria-modal="true" aria-label="Search the admin">
       <div className="adm-search-field"><Svg d={ICON.search} /><input ref={input} value={query} onChange={(e) => { setQuery(e.target.value); setCursor(0); }} onKeyDown={onKey}
         placeholder={find ? "Find a page, a person, a number…" : "Find a page…"} role="combobox" aria-expanded="true" aria-controls="adm-found" aria-activedescendant={shown.length ? `adm-found-${at}` : undefined} aria-label="Search the admin" />
