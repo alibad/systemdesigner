@@ -29,6 +29,8 @@ The September sections below are a historical record. This section is the curren
 
 **Usage report (Dec 25).** `/admin/usage` and Hangar's Real people page read one report, `GET /api/admin/funnel`. `UsageTracker` sends nothing until a real click, key or scroll; `POST /api/usage` keeps one record per browser in the Firestore collection `usageVisitors`, which browsers can't reach. `lib/usage/real-people.ts` is a copy of Hangar's file: change it there first. Record new features with `recordFeature` and name them in `lib/usage/visitor.ts`. Counting is off until `USAGE_SERVICE_ACCOUNT` and `FUNNEL_READ_KEY` are set in Vercel; `scripts/connect-usage-report.sh` sets both and connects Hangar. New accounts also send `sign_up` to Google Analytics, and `users.lastActive` is now written once a day.
 
+**From reading to practice (Dec 25).** A lesson with a guided session links to it as `/learn#practice=<step id>` (`lib/lesson-practice.ts`). A step the path has not unlocked yet opens as "ahead" practice: it saves no progress, evidence or session, sends `attempt: "ahead"`, and skips `path_completed`. Guests are offered an account after finishing a session, and signing in there moves their progress into it. Lessons end with "Did this help?" (`HelpfulPrompt`, events `lesson_helpful_yes` and `lesson_helpful_no`). `/privacy` describes what the site stores: update it whenever that changes.
+
 **Known stale check:** `pnpm qa:learning-continuity` stops at its "matching" step because no catalog session fits its lookup. It is the script, not the product.
 
 **Gates on the December 23 update:** 401 unit tests passed (6 Firebase emulator tests skipped), typecheck, lint, content validation, the secret scan, the production build, `qa:learning-path` and `qa:first-month`.
