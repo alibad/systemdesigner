@@ -273,8 +273,8 @@ export default function GymSessionPage(props: { params: Promise<{ id: string }> 
             )}
 
             {currentPhase === 'interview' && (
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-3">
                   <button
                     onClick={pauseResumeTimer}
                     className={`px-4 py-2 rounded-lg font-medium transition-colors ${

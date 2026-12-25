@@ -14,7 +14,8 @@ const PASS_ON = ['content-type', 'content-length', 'content-range', 'etag', 'las
  * links here.
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
-  const status = await adminStatus(req.cookies.get(FILE_COOKIE)?.value ?? '');
+  const token = req.cookies.get(FILE_COOKIE)?.value ?? '';
+  const status = await adminStatus(token);
   if (status !== 200) {
     return NextResponse.json(
       { error: status === 403 ? 'Not authorised.' : 'Sign-in required.' },
@@ -35,7 +36,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
 
   let found;
   try {
-    found = await readStored(path, asked);
+    found = await readStored(path, token, asked);
   } catch (error) {
     console.error('[walkthroughs] file read failed:', path, (error as Error)?.message);
     return NextResponse.json({ error: 'The file could not be read.' }, { status: 502 });
@@ -57,6 +58,5 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
     const value = found.headers.get(name);
     if (value) headers.set(name, value);
   }
-  const code = found.statusCode === 304 ? 304 : headers.has('content-range') ? 206 : 200;
-  return new NextResponse(found.stream as unknown as BodyInit | null, { status: code, headers });
+  return new NextResponse(found.body, { status: found.status, headers });
 }

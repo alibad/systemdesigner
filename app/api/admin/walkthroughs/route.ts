@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminStatus } from '@/lib/walkthroughs/access';
 import { FILE_COOKIE, FILES, toWalkthroughs } from '@/lib/walkthroughs/manifest';
-import { readManifest, storeId } from '@/lib/walkthroughs/store';
+import { readManifest, storeReady } from '@/lib/walkthroughs/store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,13 +22,13 @@ export async function GET(req: NextRequest) {
       { status },
     );
   }
-  if (!storeId()) {
+  if (!storeReady()) {
     return NextResponse.json({ error: 'The walkthrough store is not connected.' }, { status: 503 });
   }
 
   let manifest;
   try {
-    manifest = await readManifest();
+    manifest = await readManifest(token);
   } catch (error) {
     console.error('[walkthroughs] manifest read failed:', (error as Error)?.message);
     return NextResponse.json(

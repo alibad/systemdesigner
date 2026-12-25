@@ -1,7 +1,7 @@
 /**
  * The app's own guided tours: a narrated film of each, and a live version that
- * drives System Designer itself. Hangar records them and publishes them to a private
- * store with `publish.cjs`, which writes the manifest read here. Recording a
+ * drives System Designer itself. Hangar records them and publishes them to this
+ * project's Firebase Storage with `publish.cjs`, which writes the manifest read here. Recording a
  * tour again needs no change or deploy in this repo.
  */
 
@@ -104,7 +104,7 @@ export function liveHref(start: string, tour: number, lang: Lang): string {
 
 /**
  * The stored file a request may read, or null. Only this app's folder is
- * reachable: the store is shared with the other products' films.
+ * reachable.
  */
 export function storedPath(segments: string[]): string | null {
   const [folder, ...rest] = segments;
