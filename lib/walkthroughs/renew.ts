@@ -1,4 +1,4 @@
-import { browserLocalPersistence, setPersistence, type Auth, type User } from 'firebase/auth';
+import type { Auth, User } from 'firebase/auth';
 
 /** Access to the files lasts as long as a sign-in token, so renew it well before that. */
 const RENEW_MS = 4 * 60 * 1000;
@@ -14,12 +14,10 @@ export async function freshToken(user: User): Promise<string> {
 
 /**
  * The admin signed in here, or null once they have signed out or changed accounts in
- * another tab. Firebase stops telling a tab about that when an app keeps its sign-in in
- * localStorage, as this one does, so look at what is stored now.
+ * another tab. Another tab's change can take a moment to arrive, so look at what is stored now.
  */
 export async function currentUser(auth: Auth): Promise<User | null> {
   await auth.authStateReady();
-  await setPersistence(auth, browserLocalPersistence); // waits until the sign-in is stored there
   const stored = localStorage.getItem(`firebase:authUser:${auth.config.apiKey}:${auth.name}`);
   return stored && JSON.parse(stored).uid === auth.currentUser?.uid ? auth.currentUser : null;
 }

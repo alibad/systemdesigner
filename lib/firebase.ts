@@ -1,6 +1,6 @@
 import { recordFeature } from './usage/client';
 import { initializeApp } from 'firebase/app';
-import { getAuth, signInWithPopup, GoogleAuthProvider, User, setPersistence, browserLocalPersistence, linkWithCredential, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, updateProfile } from 'firebase/auth';
+import { getAuth, initializeAuth, signInWithPopup, GoogleAuthProvider, User, browserLocalPersistence, browserPopupRedirectResolver, browserSessionPersistence, indexedDBLocalPersistence, linkWithCredential, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, updateProfile } from 'firebase/auth';
 import { getFirestore, initializeFirestore, collection, doc, addDoc, getDocs, getDoc, updateDoc, deleteDoc, query, where, orderBy, limit, Timestamp, setDoc, increment } from 'firebase/firestore';
 import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { getAnalytics, logEvent, isSupported } from 'firebase/analytics';
@@ -20,8 +20,16 @@ export function assertFirebaseConfigured(feature = 'This Firebase feature'): voi
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 
-// Initialize Firebase Authentication and get a reference to the service
-export const auth = getAuth(app);
+// The sign-in lives in localStorage from the start. getAuth() followed by setPersistence()
+// moves it out and back on every page load, and other open tabs take that for a sign-out.
+// The other places are only read, to carry over a sign-in that was kept there.
+export const auth =
+  typeof window === 'undefined'
+    ? getAuth(app)
+    : initializeAuth(app, {
+        persistence: [browserLocalPersistence, indexedDBLocalPersistence, browserSessionPersistence],
+        popupRedirectResolver: browserPopupRedirectResolver,
+      });
 
 // Initialize Google Analytics (only in browser environment with tracking support)
 let analytics: any = null;
@@ -53,13 +61,6 @@ const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({
   prompt: 'select_account'
 });
-
-// Enable persistence
-if (isFirebaseConfigured) {
-  setPersistence(auth, browserLocalPersistence).catch((error) => {
-    console.error('Failed to set persistence:', error);
-  });
-}
 
 // Initialize Cloud Firestore with Safari/Incognito-friendly transport
 export const db = (() => {
