@@ -27,7 +27,7 @@ export class AdminAuthenticationError extends Error {
   }
 }
 
-function readBearerToken(request: NextRequest): string {
+export function readBearerToken(request: NextRequest): string {
   const authorization = request.headers.get('authorization');
   const [scheme, token] = authorization?.split(' ') ?? [];
 
@@ -38,10 +38,10 @@ function readBearerToken(request: NextRequest): string {
   return token;
 }
 
-export async function verifyFirebaseAdminToken(
+export async function lookupFirebaseAccount(
   idToken: string,
   fetchImpl: typeof fetch = fetch,
-): Promise<VerifiedAdmin> {
+): Promise<FirebaseAccount & { localId: string }> {
   const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
   if (!apiKey) {
     throw new AdminAuthenticationError(
@@ -66,9 +66,21 @@ export async function verifyFirebaseAdminToken(
 
   const payload = (await response.json()) as FirebaseAccountLookupResponse;
   const account = payload.users?.[0];
+  if (!account?.localId || account.disabled) {
+    throw new AdminAuthenticationError('Your Firebase session is invalid or disabled.', 401);
+  }
+
+  return { ...account, localId: account.localId };
+}
+
+export async function verifyFirebaseAdminToken(
+  idToken: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<VerifiedAdmin> {
+  const account = await lookupFirebaseAccount(idToken, fetchImpl);
   const email = account?.email?.trim().toLowerCase();
 
-  if (!account?.localId || !email || account.disabled) {
+  if (!email) {
     throw new AdminAuthenticationError('Your admin session is invalid or disabled.', 401);
   }
 

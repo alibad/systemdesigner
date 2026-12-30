@@ -91,19 +91,7 @@ const inter = Inter({ subsets: ['latin'], display: 'swap' });
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const theme = (await cookies()).get('theme')?.value;
   const isDark = theme ? theme === 'dark' : undefined;
-  return (
-    <html lang="en" className={isDark ? 'dark' : undefined} suppressHydrationWarning>
-      <head>
-        <meta name="color-scheme" content="dark light" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover" />
-        <link rel="icon" href="/icons/icon-192x192.png" />
-        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-        <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180x180.png" />
-        <link rel="apple-touch-icon" sizes="152x152" href="/icons/apple-touch-icon-152x152.png" />
-        <link rel="apple-touch-icon" sizes="120x120" href="/icons/apple-touch-icon-120x120.png" />
-        <link rel="apple-touch-icon" sizes="76x76" href="/icons/apple-touch-icon-76x76.png" />
-      </head>
-      <body className={`${inter.className} min-h-screen text-gray-900 dark:text-neutral-100 antialiased dark:bg-neutral-950`} suppressHydrationWarning> 
+  const site = (
         <ScreenReaderProvider>
         <StorageProvider>
         <GamificationProvider>
@@ -149,6 +137,22 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </GamificationProvider>
         </StorageProvider>
         </ScreenReaderProvider>
+  );
+  return (
+    <html lang="en" className={isDark ? 'dark' : undefined} suppressHydrationWarning>
+      <head>
+        <meta name="color-scheme" content="dark light" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover" />
+        <link rel="icon" href="/icons/icon-192x192.png" />
+        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180x180.png" />
+        <link rel="apple-touch-icon" sizes="152x152" href="/icons/apple-touch-icon-152x152.png" />
+        <link rel="apple-touch-icon" sizes="120x120" href="/icons/apple-touch-icon-120x120.png" />
+        <link rel="apple-touch-icon" sizes="76x76" href="/icons/apple-touch-icon-76x76.png" />
+      </head>
+      <body className={`${inter.className} min-h-screen text-gray-900 dark:text-neutral-100 antialiased dark:bg-neutral-950`} suppressHydrationWarning>
+        {site}
+      <script dangerouslySetInnerHTML={{ __html: `(()=>{if(!['127.0.0.1','localhost'].includes(location.hostname))return;try{if(new URLSearchParams(location.search).get('walkthrough')!=='system'&&sessionStorage.getItem('hq:active')!=='system')return;const s=document.createElement('script');s.src='/hq-tour.js';document.head.append(s)}catch{}})();` }} />
       </body>
     </html>
   );

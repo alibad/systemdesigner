@@ -61,129 +61,39 @@ During installation, configure these parameters:
 2. Get SMTP credentials
 3. Use: `smtps://username:password@smtp.mailgun.org:587`
 
-## 2. Firestore Security Rules
+## 2. Firestore mail permissions
 
-Add these rules to `firestore.rules`:
+Deploy the repository's `firestore.rules` with the notification change. The
+server identity queues admin activity using the Firestore API. The admin app
+can still send feedback-resolution replies through its existing path.
 
-```javascript
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
+## 3. Configure admin activity email
 
-    // Admin notifications - only admins can read/write the single document
-    match /admin/notifications/admin-notifications {
-      allow read, write: if request.auth != null &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
-    }
+Set these in the server environment for this deployment.
 
-    // Admin notification preferences - only the admin user
-    match /adminNotificationPreferences/{userId} {
-      allow read, write: if request.auth != null &&
-        request.auth.uid == userId &&
-        get(/databases/$(database)/documents/users/$(userId)).data.isAdmin == true;
-    }
+| Variable | Purpose |
+| --- | --- |
+| `ADMIN_EMAIL_GROUP` | One product Google Group. System Designer uses `system-designer@googlegroups.com`. An empty value disables admin activity email. |
+| `ADMIN_ACTIVITY_FIRESTORE_SERVICE_ACCOUNT` | Server-only JSON credentials for a service account in the configured Firebase project, with Firestore document read and create permissions. Store in the host's secret manager. |
+| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | The Firebase project containing the activity data and installed Trigger Email extension. |
+| `NEXT_PUBLIC_APP_URL` | The deployed origin used in the admin links. |
 
+Configure and verify the server route before restricting existing mail writes
+in Firestore. The extension's sender must be allowed to post to the Group.
+The app sends each notification with HTML and a plain-text version. Google
+Groups handles daily digest delivery through each member's subscription.
 
-    // Email collection - extension manages this automatically
-    match /mail/{document} {
-      allow create: if request.auth != null &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
-      allow read: if false; // Extension manages reads
-    }
-  }
-}
-```
+## 4. Verify delivery
 
-## 3. Environment Variables
-
-Add to your `.env.local`:
-
-```bash
-# Firebase configuration (you probably already have these)
-NEXT_PUBLIC_FIREBASE_API_KEY=your-api-key
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=your-project-id
-
-# Application URL for email links
-NEXT_PUBLIC_APP_URL=https://systemdesigner.net
-
-# Email configuration (optional overrides)
-NOTIFICATION_FROM_EMAIL=notifications@systemdesigner.net
-NOTIFICATION_REPLY_TO=system-designer@googlegroups.com
-ADMIN_EMAIL_GROUP=system-designer@googlegroups.com
-```
-
-## 4. Firebase Functions (Optional)
-
-For advanced features like email digests, create `functions/src/notifications.ts`:
-
-```typescript
-import * as functions from 'firebase-functions';
-import * as admin from 'firebase-admin';
-
-// Daily email digest function
-export const sendDailyDigest = functions.pubsub
-  .schedule('0 9 * * *') // 9 AM daily
-  .timeZone('America/New_York')
-  .onRun(async (context) => {
-    const db = admin.firestore();
-
-    // Get admin users who want daily digests
-    const adminsSnapshot = await db.collection('users')
-      .where('isAdmin', '==', true)
-      .get();
-
-    for (const adminDoc of adminsSnapshot.docs) {
-      const adminData = adminDoc.data();
-
-      // Check if they want daily digest
-      if (adminData.preferences?.emailNotifications !== false) {
-
-        // Get unread notifications from last 24 hours
-        const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
-        const notificationsSnapshot = await db.collection('adminNotifications')
-          .where('createdAt', '>=', yesterday)
-          .where('read', '==', false)
-          .get();
-
-        if (notificationsSnapshot.size > 0) {
-          // Send digest email
-          await db.collection('mail').add({
-            to: adminData.email,
-            message: {
-              subject: `[System Designer] Daily Admin Digest - ${notificationsSnapshot.size} notifications`,
-              html: generateDigestHTML(notificationsSnapshot.docs),
-            }
-          });
-        }
-      }
-    }
-  });
-
-function generateDigestHTML(notifications: any[]): string {
-  // Generate HTML for digest email
-  return `
-    <h2>Daily Admin Digest</h2>
-    <p>You have ${notifications.length} unread notifications:</p>
-    ${notifications.map(doc => {
-      const data = doc.data();
-      return `
-        <div style="border: 1px solid #ddd; padding: 16px; margin: 8px 0;">
-          <h3>${data.title}</h3>
-          <p>${data.message}</p>
-          <small>Priority: ${data.priority} | Type: ${data.type}</small>
-        </div>
-      `;
-    }).join('')}
-    <p><a href="${process.env.NEXT_PUBLIC_APP_URL}/admin/notifications">View all notifications</a></p>
-  `;
-}
-```
-
-Deploy functions:
-```bash
-firebase deploy --only functions
-```
+1. In the Google Group, check that conversation history is on and choose **Digest**
+   for your subscription.
+2. Exercise the flow with a designated test account. Check the new `mail` document
+   for the Group address and `delivery.state = SUCCESS`.
+3. Check that the alert appears in the Group archive. Open its admin link while
+   signed in as an admin and verify that the message is legible in Gmail.
+4. Repeat the signup or feedback request and confirm it points to the same queue
+   document. Routine activity is limited to one mail entry per category, learner,
+   and hour.
 
 ## 5. Integration Examples
 

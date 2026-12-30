@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -768,7 +768,9 @@ function ChoiceButton({
   label,
   detail,
   onClick,
+  scenario,
 }: {
+  scenario?: ScenarioId;
   selected: boolean;
   label: string;
   detail: string;
@@ -778,6 +780,7 @@ function ChoiceButton({
     <button
       type="button"
       aria-pressed={selected}
+      data-scenario={scenario}
       onClick={onClick}
       className={`min-h-16 rounded-md border px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-600 dark:focus-visible:ring-cyan-400 ${
         selected
@@ -884,15 +887,49 @@ function FlowNode({
 }
 
 export default function RateLimiterWorkbench() {
-  const [policy, setPolicy] = useState<Policy>(DEFAULT_POLICY);
-  const [workload, setWorkload] = useState<Workload>(DEFAULT_WORKLOAD);
-  const [scenarioId, setScenarioId] = useState<ScenarioId>('healthy');
-  const [scenarioState, setScenarioState] = useState<Scenario>(SCENARIOS[0]);
+  return <Workbench />;
+}
+
+export type WorkbenchState = {
+  scenario: Scenario['id'];
+  failure: FailurePolicy;
+  preset: boolean;
+} & Pick<Model, 'admitted' | 'rejected' | 'backendUtilizationPct'>;
+
+export function Workbench({
+  initialScenario = 'healthy',
+  initialFailure = 'closed',
+  onChange,
+}: {
+  initialScenario?: Scenario['id'];
+  initialFailure?: FailurePolicy;
+  onChange?: (state: WorkbenchState) => void;
+}) {
+  const [scenarioState, setScenarioState] = useState<Scenario>(
+    () => SCENARIOS.find((item) => item.id === initialScenario) ?? SCENARIOS[0],
+  );
+  const [policy, setPolicy] = useState<Policy>({ ...DEFAULT_POLICY, failurePolicy: initialFailure });
+  const [workload, setWorkload] = useState<Workload>(scenarioState.workload);
+  const [scenarioId, setScenarioId] = useState<ScenarioId>(scenarioState.id);
 
   const model = useMemo(
     () => buildModel(policy, workload, scenarioState),
     [policy, scenarioState, workload],
   );
+  useEffect(() => {
+    if (!onChange) return;
+    const keys = Object.keys(DEFAULT_POLICY) as (keyof Policy)[];
+    onChange({
+      scenario: scenarioState.id,
+      failure: policy.failurePolicy,
+      preset: workload === scenarioState.workload &&
+        keys.every((key) => key === 'failurePolicy' || policy[key] === DEFAULT_POLICY[key]),
+      admitted: model.admitted,
+      rejected: model.rejected,
+      backendUtilizationPct: model.backendUtilizationPct,
+    });
+  }, [model, onChange, policy, scenarioState, workload]);
+
   const algorithm = ALGORITHM_COPY[policy.algorithm];
 
   const updatePolicy = <K extends keyof Policy>(
@@ -997,6 +1034,7 @@ export default function RateLimiterWorkbench() {
           {SCENARIOS.map((item) => (
             <ChoiceButton
               key={item.id}
+              scenario={item.id}
               selected={scenarioId === item.id}
               label={item.shortLabel}
               detail={item.detail}
@@ -1286,6 +1324,7 @@ export default function RateLimiterWorkbench() {
                       key={id}
                       type="button"
                       aria-pressed={selected}
+                      data-failure={id}
                       onClick={() => updatePolicy('failurePolicy', id)}
                       className={`min-h-10 rounded-md border px-3 py-2 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 dark:focus-visible:ring-violet-400 ${
                         selected
