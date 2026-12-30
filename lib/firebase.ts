@@ -6,6 +6,7 @@ import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from 'fire
 import { getAnalytics, logEvent, isSupported } from 'firebase/analytics';
 import { isEmailAdmin } from './admin-security';
 import { firebaseConfig, isFirebaseConfigured } from './site-config';
+import { TEAM_GROUP, feedbackResolvedEmail } from './emails';
 
 export { isFirebaseConfigured } from './site-config';
 
@@ -1358,130 +1359,16 @@ const sendFeedbackResolvedEmail = async (
     }
 
     const feedbackData = feedbackDoc.data() as FirebaseFeedback;
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://systemdesigner.net';
-
-    // Create email with resolution details
     const emailData = {
       to: userEmail,
-      bcc: ['system-designer@googlegroups.com'], // BCC admin group
-      message: {
-        subject: `Your feedback has been addressed - System Designer`,
-        html: `
-          <!DOCTYPE html>
-          <html>
-          <head>
-            <meta charset="utf-8">
-            <title>Feedback Resolved</title>
-            <style>
-              body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 20px; background-color: #f9fafb; }
-              .container { max-width: 600px; margin: 0 auto; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); }
-              .header { background: #10B981; color: white; padding: 24px; }
-              .content { padding: 24px; }
-              .feedback-box { background: #f9fafb; border-left: 4px solid #6366f1; padding: 16px; margin: 16px 0; border-radius: 4px; }
-              .resolution-box { background: #f0fdf4; border-left: 4px solid #10B981; padding: 16px; margin: 16px 0; border-radius: 4px; }
-              .button { display: inline-block; background: #6366f1; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin-top: 16px; }
-              .footer { padding: 20px; background: #f9fafb; text-align: center; font-size: 14px; color: #6b7280; border-top: 1px solid #e5e7eb; }
-              .category-badge { display: inline-block; background: #e0e7ff; color: #4f46e5; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; text-transform: uppercase; }
-            </style>
-          </head>
-          <body>
-            <div class="container">
-              <div class="header">
-                <h1 style="margin: 0; font-size: 24px;">✅ Your Feedback Has Been Addressed</h1>
-                <p style="margin: 8px 0 0 0; opacity: 0.95; font-size: 16px;">Thank you for helping us improve System Designer</p>
-              </div>
-
-              <div class="content">
-                <p style="font-size: 16px; line-height: 1.6; color: #374151; margin-bottom: 20px;">
-                  Hi ${feedbackData.userName || 'there'},
-                </p>
-
-                <p style="font-size: 16px; line-height: 1.6; color: #374151; margin-bottom: 20px;">
-                  We wanted to let you know that your feedback has been reviewed and addressed by our team.
-                </p>
-
-                <div class="feedback-box">
-                  <div style="color: #6b7280; font-size: 12px; text-transform: uppercase; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
-                    <span>Your Original Feedback</span>
-                    <span class="category-badge">${feedbackData.category}</span>
-                  </div>
-                  <p style="font-size: 15px; line-height: 1.6; color: #374151; margin: 0; white-space: pre-wrap;">${feedbackData.feedback}</p>
-                  ${feedbackData.url ? `
-                    <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #e5e7eb;">
-                      <a href="${feedbackData.url}" style="color: #6366f1; font-size: 13px; text-decoration: none;">View page →</a>
-                    </div>
-                  ` : ''}
-                </div>
-
-                ${resolutionNotes ? `
-                  <div class="resolution-box">
-                    <div style="color: #059669; font-size: 12px; text-transform: uppercase; font-weight: 600; margin-bottom: 8px;">
-                      💬 Resolution Details
-                    </div>
-                    <p style="font-size: 15px; line-height: 1.6; color: #065f46; margin: 0; white-space: pre-wrap;">${resolutionNotes}</p>
-                  </div>
-                ` : `
-                  <div class="resolution-box">
-                    <p style="font-size: 15px; line-height: 1.6; color: #059669; margin: 0;">
-                      ✅ Your feedback has been reviewed and the necessary changes have been made.
-                    </p>
-                  </div>
-                `}
-
-                <p style="font-size: 16px; line-height: 1.6; color: #374151; margin-top: 24px;">
-                  Your input is invaluable in helping us build a better learning experience. We really appreciate you taking the time to share your thoughts!
-                </p>
-
-                <p style="font-size: 16px; line-height: 1.6; color: #374151;">
-                  If you have any follow-up questions or additional feedback, please don't hesitate to reach out.
-                </p>
-
-                ${feedbackData.url ? `
-                  <div style="text-align: center; margin-top: 32px;">
-                    <a href="${feedbackData.url}" class="button">Return to Page</a>
-                  </div>
-                ` : ''}
-
-                <div style="margin-top: 32px; padding-top: 24px; border-top: 1px solid #e5e7eb; font-size: 14px; color: #6b7280;">
-                  <p style="margin: 0;">Best regards,<br>The System Designer Team</p>
-                </div>
-              </div>
-
-              <div class="footer">
-                <p>This is an automated notification from <a href="${baseUrl}" style="color: #6366f1;">System Designer</a></p>
-                <p>Have more feedback? <a href="${baseUrl}/?feedback=true" style="color: #6366f1;">Let us know</a></p>
-              </div>
-            </div>
-          </body>
-          </html>
-        `,
-        text: `
-Hi ${feedbackData.userName || 'there'},
-
-Your feedback has been addressed!
-
-Your Original Feedback (${feedbackData.category}):
-${feedbackData.feedback}
-
-${resolutionNotes ? `Resolution Details:\n${resolutionNotes}` : 'Your feedback has been reviewed and the necessary changes have been made.'}
-
-Thank you for helping us improve System Designer!
-
-Best regards,
-The System Designer Team
-
----
-This is an automated notification from System Designer
-${baseUrl}
-        `
-      }
+      bcc: [TEAM_GROUP],
+      message: feedbackResolvedEmail(feedbackData, resolutionNotes)
     };
 
     // Queue email via Firestore Email Extension
     await addDoc(collection(db, 'mail'), emailData);
 
     console.log('✅ Feedback resolution email sent to:', userEmail);
-    console.log('📧 BCC sent to: system-designer@googlegroups.com');
 
   } catch (error) {
     console.error('Error sending feedback resolution email:', error);
