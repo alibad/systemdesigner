@@ -21,6 +21,8 @@ const registryIdRedirects = registry
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   typedRoutes: true,
+  // Keep `next dev` from writing its own instructions into AGENTS.md.
+  agentRules: false,
   outputFileTracingIncludes: {
     '/roadmap': ['./ROADMAP.md'],
     '/api/content/**': [
@@ -30,6 +32,7 @@ const nextConfig = {
     ],
   },
   experimental: {
+    agentUpgrade: false,
     mdxRs: true,
   },
   images: {
