@@ -1,9 +1,12 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { Suspense, createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 
 interface NavigationContextType {
+  // The page's query string, null until the browser has read it (always null in the built HTML)
+  searchParams: URLSearchParams | null;
+
   // Where the user came from
   referrerContext: 'content-structure' | 'learning-plan' | 'search' | 'direct';
   
@@ -26,10 +29,20 @@ interface NavigationContextType {
 
 const NavigationContext = createContext<NavigationContextType | undefined>(undefined);
 
+/**
+ * Reads the query string on its own, behind Suspense. Calling useSearchParams in the provider would
+ * make every page render in the browser only, leaving the built HTML empty for readers and crawlers.
+ */
+function SearchParamsReader({ onChange }: { onChange: (params: URLSearchParams) => void }) {
+  const params = useSearchParams();
+  useEffect(() => onChange(new URLSearchParams(params.toString())), [params, onChange]);
+  return null;
+}
+
 export function NavigationProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  
+  const [searchParams, setSearchParams] = useState<URLSearchParams | null>(null);
+
   const [referrerContext, setReferrerContext] = useState<NavigationContextType['referrerContext']>('direct');
   const [learningPlanId, setLearningPlanId] = useState<string>();
   const [learningPlanSlug, setLearningPlanSlug] = useState<string>();
@@ -41,6 +54,7 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
 
   // Check URL parameters for learning plan context
   useEffect(() => {
+    if (!searchParams) return;
     const planId = searchParams.get('planId');
     const planSlug = searchParams.get('planSlug');
     const planTitle = searchParams.get('planTitle');
@@ -96,6 +110,7 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
 
   return (
     <NavigationContext.Provider value={{
+      searchParams,
       referrerContext,
       learningPlanId,
       learningPlanSlug,
@@ -108,6 +123,9 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
       setContentStructureContext,
       clearContext
     }}>
+      <Suspense fallback={null}>
+        <SearchParamsReader onChange={setSearchParams} />
+      </Suspense>
       {children}
     </NavigationContext.Provider>
   );

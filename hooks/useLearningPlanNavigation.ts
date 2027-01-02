@@ -1,10 +1,10 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
 import { useMemo, useState, useEffect } from 'react';
 import { getCurrentLearningPlan, getTopicContent, type FirebaseLearningPlan } from '@/lib/firebase-learning-plans';
 import { getContentById, type ContentNode } from '@/lib/content-registry';
 import { useProgressTracking } from '@/hooks/useProgressTracking';
+import { useNavigationContext } from '@/contexts/NavigationContext';
 import { useLearningPlan } from '@/contexts/LearningPlanContext';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -41,7 +41,7 @@ const SECTION_TITLES: Record<ContentNode['section'], string> = {
 };
 
 export function useLearningPlanNavigation(currentPath: string): LearningPlanNavigation {
-  const searchParams = useSearchParams();
+  const { searchParams } = useNavigationContext();
   const isFromLearningPlan = searchParams?.get('from') === 'learning-plan' || searchParams?.get('fromLearningPlan') === 'true';
 
   // Also check if we're directly on a learning plan page

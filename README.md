@@ -157,7 +157,7 @@ pnpm check               # full local pre-PR check
 
 ## 🧱 Tech stack
 
-- **Next.js 14** (App Router), **React 18**, **TypeScript**, **Tailwind CSS**
+- **Next.js 16** (App Router), **React 18**, **TypeScript**, **Tailwind CSS**
 - **Firebase** (Auth, Firestore, Storage) — accounts, progress sync, saved diagrams (all optional; the app works anonymously)
 - **tldraw** — the in-browser diagramming sandbox
 - **MDX** (`next-mdx-remote`) — for some reference content

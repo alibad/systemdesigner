@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react';
+import React, { Suspense, useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Tldraw, useEditor, createShapeId, exportToBlob, createTLStore, type TLStoreWithStatus, DefaultMainMenu, DefaultMainMenuContent, TldrawUiMenuItem, type TLComponents } from '@tldraw/tldraw';
 import '@tldraw/tldraw/tldraw.css';
@@ -377,7 +377,7 @@ function CustomMainMenu() {
   );
 }
 
-export default function WhiteboardPage() {
+function WhiteboardPageContent() {
   const searchParams = useSearchParams();
   const requestedId = searchParams.get('id');
   const { reload: reloadWhiteboards } = useWhiteboards();
@@ -2053,5 +2053,14 @@ export default function WhiteboardPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+// The query string is only known in the browser, so the rest waits behind Suspense.
+export default function WhiteboardPage() {
+  return (
+    <Suspense fallback={null}>
+      <WhiteboardPageContent />
+    </Suspense>
   );
 }

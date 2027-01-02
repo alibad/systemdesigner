@@ -16,7 +16,7 @@ flowchart TD
         U[User - anonymous by default]
     end
 
-    subgraph App["Next.js 14 App Router - React 18 + TypeScript + Tailwind"]
+    subgraph App["Next.js 16 App Router - React 18 + TypeScript + Tailwind"]
         Pages["app/[section]/[slug]/page.tsx<br/>shared dynamic routes"]
         Layouts["Generalized content shells + nav<br/>(generated from registry)"]
         Feedback["In-app feedback widget<br/>(components/feedback/)"]

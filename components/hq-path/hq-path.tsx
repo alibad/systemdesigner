@@ -194,7 +194,7 @@ export function HqFamilyFooter({ current, territory, extra }: { current: string;
           <div><b>AI patterns</b>{HQ_FAMILY.filter((q) => q.t === "pattern").map((q) => <a key={q.name} href={q.url}>{q.name}</a>)}</div>
           <div><b>Human Quest</b><a href={HQ_HUB}>Home</a><a href={`${HQ_HUB}/about`}>About</a><a href={`${HQ_HUB}/#hello`}>Say hello</a></div>
         </div>
-        <small>{current.toUpperCase()} · A HUMAN QUEST · DOHA · {new Date().getFullYear()}</small>
+        <small suppressHydrationWarning>{current.toUpperCase()} · A HUMAN QUEST · DOHA · {new Date().getFullYear()}</small>
       </div>
     </footer>
   );

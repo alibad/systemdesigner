@@ -3,6 +3,9 @@ import GeneralizedContentPage, {
   generateContentStaticParams,
 } from '@/components/content/GeneralizedContentPage';
 
+// Every lesson is built ahead of time; any other slug is a 404, not a page to render and store.
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return generateContentStaticParams('tools');
 }

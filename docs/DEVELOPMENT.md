@@ -243,7 +243,7 @@ Content Studio is available at `/admin/content/editor`. It provides durable auto
 
 ### Vercel (recommended)
 
-SystemDesigner is a standard Next.js 14 App Router app, so Vercel is the smoothest path:
+SystemDesigner is a standard Next.js 16 App Router app, so Vercel is the smoothest path:
 
 1. Push your fork to GitHub and **import the repo** in the [Vercel dashboard](https://vercel.com/new). Vercel auto-detects Next.js — no build config needed (`pnpm build` runs automatically).
 2. In **Project Settings → Environment Variables**, add the variables you need from the [tables above](#environment-variables). For a full-featured deploy that's the six `NEXT_PUBLIC_FIREBASE_*` keys, `NEXT_PUBLIC_ADMIN_EMAILS`, `NEXT_PUBLIC_APP_URL`, and optionally the GitHub App variables (`GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_REPO_OWNER`, `GITHUB_REPO_NAME`).

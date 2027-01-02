@@ -20,17 +20,17 @@ const registryIdRedirects = registry
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  typedRoutes: true,
+  outputFileTracingIncludes: {
+    '/roadmap': ['./ROADMAP.md'],
+    '/api/content/**': [
+      './content/entries/**/code/**/*',
+      './content/entries/**/quiz/**/*',
+      './content/entries/**/data/**/*',
+    ],
+  },
   experimental: {
-    typedRoutes: true,
     mdxRs: true,
-    outputFileTracingIncludes: {
-      '/roadmap': ['./ROADMAP.md'],
-      '/api/content/**': [
-        './content/entries/**/code/**/*',
-        './content/entries/**/quiz/**/*',
-        './content/entries/**/data/**/*',
-      ],
-    },
   },
   images: {
     remotePatterns: [

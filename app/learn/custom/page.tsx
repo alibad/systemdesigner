@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import SimpleLearningPlanInput from '@/components/SimpleLearningPlanInput';
 import SimpleLearningPlanDashboard from '@/components/SimpleLearningPlanDashboard';
@@ -11,7 +11,7 @@ import { Timestamp } from 'firebase/firestore';
 
 type CreationMode = 'choose' | 'ai' | 'manual';
 
-export default function CustomLearningPlanPage() {
+function CustomLearningPlanPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user } = useAuth();
@@ -211,5 +211,14 @@ export default function CustomLearningPlanPage() {
         )}
       </div>
     </main>
+  );
+}
+
+// The query string is only known in the browser, so the rest waits behind Suspense.
+export default function CustomLearningPlanPage() {
+  return (
+    <Suspense fallback={null}>
+      <CustomLearningPlanPageContent />
+    </Suspense>
   );
 }

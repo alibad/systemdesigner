@@ -12,8 +12,6 @@ import { NavigationProvider } from '@/contexts/NavigationContext';
 import { LearningPlanProvider } from '@/contexts/LearningPlanContext';
 import { ToastProvider } from '@/components/ui/toast';
 import { WhiteboardProvider } from '@/contexts/WhiteboardContext';
-import Script from 'next/script';
-import { cookies } from 'next/headers';
 import Analytics from '@/components/Analytics';
 import { UsageTracker } from '@/components/usage/UsageTracker';
 import ConditionalLayout from '@/components/ConditionalLayout';
@@ -94,12 +92,27 @@ export const metadata: Metadata = {
 
 const inter = Inter({ subsets: ['latin'], display: 'swap' });
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const theme = (await cookies()).get('theme')?.value;
-  const isDark = theme ? theme === 'dark' : undefined;
+// Sets the theme before first paint. It must run in the browser, and inline in <head>: reading the
+// cookie on the server would make every page dynamic, so no lesson could be cached.
+const THEME_INIT_SCRIPT = `(function(){
+  try {
+    var root = document.documentElement;
+    var cookieMatch = document.cookie.match(/(?:^|; )theme=(dark|light)/);
+    var cookieTheme = cookieMatch && cookieMatch[1];
+    var stored = localStorage.getItem('theme');
+    var prefers = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var isDark = cookieTheme ? cookieTheme === 'dark' : (stored ? stored === 'dark' : prefers);
+    root.classList.toggle('dark', isDark);
+    root.style.backgroundColor = isDark ? '#1c130e' : '#f6efe3';
+    root.style.colorScheme = isDark ? 'dark' : 'light';
+  } catch (e) {}
+})();`;
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={isDark ? 'dark' : undefined} suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <meta name="color-scheme" content="dark light" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover" />
         <link rel="icon" href="/icons/icon-192x192.png" />
@@ -131,28 +144,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         
         {/* Skip links for screen readers and keyboard users */}
         <SkipLinks />
-        {/* Ensure theme is applied before paint to prevent flash */}
-        <Script id="theme-init" strategy="beforeInteractive">{`
-          (function(){
-            try {
-              var root = document.documentElement;
-              var cookieMatch = document.cookie.match(/(?:^|; )theme=(dark|light)/);
-              var cookieTheme = cookieMatch && cookieMatch[1];
-              var stored = localStorage.getItem('theme');
-              var prefers = window.matchMedia('(prefers-color-scheme: dark)').matches;
-              var isDark = cookieTheme ? cookieTheme === 'dark' : (stored ? stored === 'dark' : prefers);
-              if (isDark) {
-                root.classList.add('dark');
-                root.style.backgroundColor = '#1c130e';
-                root.style.colorScheme = 'dark';
-              } else {
-                root.classList.remove('dark');
-                root.style.backgroundColor = '#f6efe3';
-                root.style.colorScheme = 'light';
-              }
-            } catch (e) {}
-          })();
-        `}</Script>
         <ConditionalLayout>
           {children}
         </ConditionalLayout>
